@@ -233,10 +233,15 @@ button:disabled{opacity:.51;filter:saturate(.2);cursor:default}
 .rail b{height:92%;top:4%;width:.31em;background:#ffb34a;box-shadow:0 0 .36em #ff7c08;border-radius:2em}
 .rail b:before{content:"";position:absolute;transform:translateX(-50%) rotate(45deg);background:#ffbf59;left:50%;top:-.133em;width:.69em;height:.69em}
 .rail.aim b,.rail.aim b:before{background:#b4ffef;box-shadow:0 0 .41em #2efeea}
-.rail.empty b{display:none}
 .rail.locked{opacity:.72}
 .rail i{left:var(--moving);bottom:.135em;width:.91em;height:.69em;background:linear-gradient(#fffbea,#ffe7b6);box-shadow:0 .12em 0 #b48560;border-radius:.221em}
 .sight{position:absolute;background:linear-gradient(#3affeb,#3affeb) center top / .09em 16% no-repeat,linear-gradient(#3affeb,#3affeb) center bottom / .09em 16% no-repeat,linear-gradient(#3affeb,#3affeb) left center / 16% .09em no-repeat,linear-gradient(#3affeb,#3affeb) right center / 16% .09em no-repeat;border:.11em solid #cafff8;border-radius:50%;filter:drop-shadow(0 .041em .106em #003626);opacity:.92}
+.finger.numbered,.sight.numbered{border-color:#bbfff8;background-color:#00e8c328;box-shadow:0 0 0 .081em #14665acc,0 0 .67em #00ffe185,inset 0 0 .26em #00ffc8ac}
+.numbered span{position:absolute;display:grid;place-items:center;left:50%;top:calc(50% - var(--rise));transform:translate(-50%,-50%);background:linear-gradient(#0c8d80,#034b42);border:calc(.24*var(--u)) solid #bffff5;border-radius:50%;color:white;width:calc(4.1*var(--u));height:calc(4.1*var(--u));font:900 calc(2.66*var(--u))/1 Arial,sans-serif;box-shadow:0 .08em .19em #1f1d17aa}
+.fuse[data-batch]:after{position:absolute;left:74%;top:-17%;content:"×" attr(data-batch);padding:.17em .32em;font:900 calc(1.96*var(--u))/1 Arial,sans-serif;border-radius:1em;color:#542004;background:#ffe48b;border:1px solid #fff3ca;box-shadow:0 .09em .24em #38110091}
+.fuse[data-batch].flip:after{left:auto;right:74%}
+.how .gestureTip{font-weight:750;color:#d5fff5}
+.how .gestureTip mark{color:#92ffe5}
 .skating.cook .bark{bottom:13.4%}
 .skating.cook .go .how{bottom:1%}
 /* Independent chef progression, alongside the current stock. */
@@ -476,7 +481,7 @@ class Round {
   this.lanes=[];this.traces=[];this.pieces=[];this.bits=[];this.wakes=[];
   this.wave=0;this.timer=.62;this.cuts=0;this.clean=0;this.cleanBest=0;this.hits=0;this.dodges=0;
   this.waveHit=false;this.near=0;this.shock=0;this.flash=0;this.slow=0;this.charge=SLOTS;this.power=0;this.aimSince=0;
-  this.cool=0;this.aim=null;this.target=null;this.input=[0,0];this.lastWave=0;
+  this.cool=0;this.clearAim();this.target=null;this.input=[0,0];this.lastWave=0;
   this.activity=0;this.streak=0;this.lastAttack=-10;this.lastHit=-10;this.lastResult=null;this.suggestion=null;
   this.arm={x:0,y:0,dx:0,dy:1,t:0};this.sign=1;this.chefX=0;this.chefVX=0;this.drift=0;this.focus=0;this.id=0;this.emit=handler;
   this.w=wide&&!this.duel?HALF_WIDE:HALF_REG;
@@ -494,9 +499,45 @@ class Round {
  get refill(){return (this.dash?[1.34,.96,.67]:[1.37,1,.70])[this.power]}
  get recovery(){return [RECOVER,.26,.24][this.power]}
  get canStrike(){return this.duel&&!this.done&&this.charge>=1&&this.cool<=.00001&&this.left+1e-6>=this.lead&&this.lanes.length<MAX_LOCKS}
+ get strikeLimit(){return min(this.power+1,Math.floor(this.charge),MAX_LOCKS-this.lanes.length)}
  get aimCount(){
   const held=this.aim?max(0,this.clock-this.aimSince):0;
-  return max(1,min(1+this.power,1+Math.floor((held+1e-7)/HOLD_TIME),Math.floor(this.charge),MAX_LOCKS-this.lanes.length));
+  // A two-finger gesture stays a pair even if it is held past the triple threshold.
+  const wanted=this.fingerLines?.length||1+Math.floor((held+1e-7)/HOLD_TIME);
+  return max(1,min(this.strikeLimit,wanted));
+ }
+ aimLine(a,b){return fromStroke(a,b)}
+ clearAim(){this.aim=null;this.draft=null;this.fingerLines=null}
+ // Keep each contact's direction and endpoint. A nearly coincident pair
+ // would spend two charges on the same cut, so slide only that duplicate.
+ traceFingers(strokes){
+  const lines=[];
+  for(const [a,b] of strokes){
+   const raw=this.aimLine(a,b);
+   const overlaps=l=>lines.some(r=>{
+    const side=l.nx*r.nx+l.ny*r.ny<0?-1:1;
+    return abs(l.nx*r.ny-l.ny*r.nx)<.045&&abs(l.d-side*r.d)<.13;
+   });
+   const l=overlaps(raw)?this.volley(raw,3).find(x=>!overlaps(x))||raw:raw;
+   let mark;
+   if(this.dash)mark=[l.x,0];
+   else{
+    // Project the finger onto its actual cut, including any parallel offset.
+    const ends=clipLine(l,this.w);
+    if(!ends)return [];
+    const [p,q]=ends,dx=q[0]-p[0],dy=q[1]-p[1];
+    const t=clamp(((b[0]-p[0])*dx+(b[1]-p[1])*dy)/(dx*dx+dy*dy));
+    mark=[p[0]+t*dx,p[1]+t*dy];
+   }
+   lines.push({...l,mark});
+  }
+  return lines;
+ }
+ setAim(strokes){
+  const [a,b]=strokes[0];
+  this.aim=b;
+  this.fingerLines=strokes.length>1?this.traceFingers(strokes):null;
+  this.draft=this.fingerLines?this.fingerLines[0]:this.aimLine(a,b);
  }
  // All charges lie on the very lines shown by the private preview. Keep the
  // original cut, then add a parallel cut towards the centre and its mirror.
@@ -512,7 +553,10 @@ class Round {
   }
   return group;
  }
- get drafts(){return this.draft?this.volley(this.draft,this.aimCount):[]}
+ get drafts(){
+  if(this.fingerLines)return this.fingerLines.slice(0,this.aimCount);
+  return this.draft?this.volley(this.draft,this.aimCount):[];
+ }
  get score(){return Math.round(this.clock*10+this.dodges*44+this.near*52+this.cleanBest*13+this.p.ratio*100)}
  clampTo(x,y){
   const b=this.p.b;
@@ -528,13 +572,18 @@ class Round {
   this.focus=lead;
   return s;
  }
- swing(a,b,requested=1){
-  if(!this.canStrike||![...a,...b].every(Number.isFinite))return false;
-  const l=this.dash?this.aimLine(a,b):fromStroke(a,b);
-  if(!Number.isFinite(l.d)||!clipLine(l,this.w))return false;
+ swing(a,b,requested=1){return this.strike([[a,b]],requested)}
+ strike(strokes,requested=1){
+  if(!this.canStrike||!Array.isArray(strokes)||strokes.length<1||strokes.length>3)return false;
+  const point=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&abs(v)<=10);
+  if(!strokes.every(s=>Array.isArray(s)&&s.length===2&&s.every(point)))return false;
+  const [a,b]=strokes[0],multi=strokes.length>1;
+  const count=min(this.strikeLimit,multi?strokes.length:max(1,requested|0));
+  const batch=multi?this.traceFingers(strokes.slice(0,count)):this.volley(this.aimLine(a,b),count);
+  if(!batch.length||batch.some(l=>!Number.isFinite(l.d)||!clipLine(l,this.w)))return false;
+  // Only a confirmed, complete set of lines consumes stock and starts recovery.
+  const l=batch[0];
   this.sign=this.dash?(l.x<0?-1:1):((b[0]-a[0]+(b[1]-a[1])*.27)<0?-1:1);
-  const count=max(1,min(requested|0,this.power+1,Math.floor(this.charge),MAX_LOCKS-this.lanes.length));
-  const batch=this.volley(l,count);
   const shots=batch.map((line,i)=>this.queue({...line,batch:batch.length},this.lead,'user',i));
   const s=shots[0];
   s.focus=this.dash?[l.x,0]:[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
@@ -689,7 +738,7 @@ class Round {
  }
  finish(who){
   if(this.done)return;
-  this.done=true;this.winner=who;this.aim=null;this.lanes=[];this.release();
+  this.done=true;this.winner=who;this.clearAim();this.lanes=[];this.release();
   if(who==='chef'){
    const p=this.p;
    this.crumbs(p.x,p.y,p.h,41,0,0);p.sv=-3.2;
@@ -2569,8 +2618,8 @@ class Stage{
     quad(u,w,vadd(w,[0,0,.051]),vadd(u,[0,0,.051]),[1,.98,.728,smooth(.11,.51,z)],[1,.543,.046,z]);
    }
    if(v.right&&g.draft&&g.aim){
-    let [x,y]=g.aim;
-    star([x,y,.053],.26,.957,[.31,1.,.912]);
+    const marks=g.fingerLines?g.drafts.map(l=>l.mark):[g.aim];
+    for(let [x,y] of marks)star([x,y,.053],.26,.957,[.31,1.,.912]);
    }
    for(let s of g.traces){
     if(s.age>.313)continue;
@@ -2921,7 +2970,7 @@ Object.assign(Stage.prototype,{
      line(p0,p1,fw*1.4,c,alpha);
      if(s>.12||ghost)line(p0,p1,fw*.44,ghost?white:[1,.803,.283],alpha*.97);
     }
-    if(ghost&&l===g.draft){
+    if(ghost&&(l===g.draft||g.fingerLines)){
      let P=[l.x,0,.024];
      circle(P,.563,.033,mint,.933);
      for(let d of [-1,1]){
@@ -3203,7 +3252,7 @@ function makeHUD(v,index){
  let rail='';
  if(game.dash&&cook){
   const [x,y,k]=v.screen(0,0);
-  rail='<div class="rail" style="width:'+(2*game.w*k)+'px;top:'+min(.95*v.h,y+14.57*u)+'px"><span class="rtrack"></span><i></i><b></b></div><div class="sight"></div>';
+  rail='<div class="rail" style="width:'+(2*game.w*k)+'px;top:'+min(.95*v.h,y+14.57*u)+'px"><span class="rtrack"></span><i></i>'+'<b hidden></b>'.repeat(3)+'</div>';
  }
  e.innerHTML=rail+(game.dash?'<div class="route"><div><b></b></div><em>0%</em>'+icon('ice')+'</div>':'')+
   '<div class="leftTop"><div class="panel">'+icon(cook?'knife':'tofu')+'<div class="meterBox"><div class="meterHead"><b>'+ (cook?'厨师':sub)+'</b><em></em></div>'+
@@ -3212,13 +3261,15 @@ function makeHUD(v,index){
   '<div class="rightTop"><div class="time">'+icon('clock')+'<strong></strong></div>'+circle('pause','pause','暂停')+'</div>'+
   '<div class="subtext"><div class="mini"></div><div class="mini streak" hidden></div></div>'+
   '<div class="fuse" hidden><b></b></div>'.repeat(MAX_LOCKS)+
-  '<div class="rush"></div><div class="pop" hidden></div><div class="bark" hidden></div><div class="finger" hidden></div>'+
+  '<div class="rush"></div><div class="pop" hidden></div><div class="bark" hidden></div>'+
+  (cook?('<div class="'+(game.dash?'sight':'finger')+'" aria-hidden="true" hidden><span></span></div>').repeat(3):'')+
   '<div class="go" hidden><div class="count"></div><div class="how"><strong>'+icon(cook?'knife':'tofu')+
   (game.dash?(cook?'右屏 · 发射刀风':double?'左屏 · 冲向寒冰枪':'左右滑动，躲开刀风'):cook?'右屏 · 划线出刀':double?'左屏 · 拖动豆腐':'拖动豆腐，避开刀线')+'</strong><span>'+
-  (game.dash?(cook?'左右瞄准，松手后 <mark>'+leadText(game.pace)+'</mark> 击中':double?'左右滑动，抵达时保住 <mark>25%</mark>':'自动前进，保住 <mark>'+(100*game.cutoff)+'%</mark> 冲到寒冰枪前'):cook?'松手后 <mark>'+leadText(game.pace)+'</mark> 落刀，切到不足 25%':double?'躲过 <mark>45 秒</mark>，保住至少 25%':'可向四周滑动，也可用方向键或 WASD')+'</span></div></div>';
+  (game.dash?(cook?'左右瞄准，松手后 <mark>'+leadText(game.pace)+'</mark> 击中':double?'左右滑动，抵达时保住 <mark>25%</mark>':'自动前进，保住 <mark>'+(100*game.cutoff)+'%</mark> 冲到寒冰枪前'):cook?'松手后 <mark>'+leadText(game.pace)+'</mark> 落刀，切到不足 25%':double?'躲过 <mark>45 秒</mark>，保住至少 25%':'可向四周滑动，也可用方向键或 WASD')+'</span>'+
+  (cook?'<span class="gestureTip">升级后用 <mark>双指 / 三指</mark> 分别瞄准，抬指齐发</span>':'')+'</div></div>';
  $('#hud').append(e);
  let lookup=q=>$(q,e);
- return {e,cook,u,v,level:lookup('.boost'),tier:lookup('.boost strong'),levelTime:lookup('.boost small'),rail:lookup('.rail'),sight:lookup('.sight'),route:lookup('.route b'),dist:lookup('.route em'),dials:$$('.fuse',e),amount:lookup('.meterHead em'),health:lookup('.health'),charge:$$('.charges b',e),timer:lookup('.time strong'),time:lookup('.time'),bark:lookup('.bark'),go:lookup('.go'),count:lookup('.count'),wave:lookup('.mini'),streak:lookup('.streak'),rush:lookup('.rush'),pop:lookup('.pop'),finger:lookup('.finger'),nextTip:0};
+ return {e,cook,u,v,level:lookup('.boost'),tier:lookup('.boost strong'),levelTime:lookup('.boost small'),rail:lookup('.rail'),ticks:$$('.rail b',e),markers:$$('.finger,.sight',e),route:lookup('.route b'),dist:lookup('.route em'),dials:$$('.fuse',e),amount:lookup('.meterHead em'),health:lookup('.health'),charge:$$('.charges b',e),timer:lookup('.time strong'),time:lookup('.time'),bark:lookup('.bark'),go:lookup('.go'),count:lookup('.count'),wave:lookup('.mini'),streak:lookup('.streak'),rush:lookup('.rush'),pop:lookup('.pop'),nextTip:0};
 }
 function setupHUD(){
  const menu=phase==='menu'||phase==='boot',hud=$('#hud'),split=$('#divider');
@@ -3257,6 +3308,8 @@ function drawCounters(a,g){
   if(l.order>0&&(g.dash||l.batch>1)){show(dial,false);continue}
   show(dial,true);
   dial.classList.toggle('returning',!!l.echo);
+  if(l.batch>1){if(dial.dataset.batch!==String(l.batch))dial.dataset.batch=l.batch}
+  else if(dial.hasAttribute('data-batch'))dial.removeAttribute('data-batch');
   if(g.dash){
    let [x,y]=v.screen(l.x,0,0);
    x=clamp(x-v.x,4.4*u,v.w-4.4*u);y=min(v.h-4.1*u,y-v.y+(a.cook?6.98:9.42)*u);
@@ -3279,10 +3332,50 @@ function drawCounters(a,g){
    dial.style.left=x*u+'px';dial.style.top=y*u+'px';
   }
   used.push(dial.p);
+  dial.classList.toggle('flip',l.batch>1&&dial.p[0]*(g.dash?1:u)>v.w-7*u);
   dial.classList.toggle('hot',late);
   dial.style.setProperty('--left',(z*360).toFixed(1)+'deg');
   setText(dial.firstElementChild,(Math.max(1,Math.ceil(left*10-.0001))/10).toFixed(1));
  }
+}
+// The chef sees one reticle for every active finger. A held single
+// pointer keeps one reticle and the existing parallel line preview.
+function drawAims(a,g,live){
+ const {v,u}=a,manual=!!g.fingerLines;
+ const markers=!live||!g.aim?[]:manual?g.drafts.map(l=>l.mark):[g.aim];
+ const numbered=markers.length>1,positions=[];
+ const last=g.lanes[g.lanes.length-1];
+ if(a.rail){
+  show(a.rail,live);
+  a.rail.style.setProperty('--moving',(50+50*g.p.x/g.w)+'%');
+  a.rail.classList.toggle('aim',!!g.aim);
+  a.rail.classList.toggle('locked',!g.canStrike);
+  const targets=g.aim?g.drafts:last?g.lanes.filter(l=>l.due===last.due):[];
+  a.ticks.forEach((tick,j)=>{
+   show(tick,!!targets[j]);
+   if(targets[j])tick.style.setProperty('--target',(50+50*targets[j].x/g.w)+'%');
+  });
+ }
+ a.markers.forEach((el,j)=>{
+  const mark=markers[j];show(el,!!mark);
+  if(!mark)return;
+  let [x,y,k]=v.screen(mark[0],g.dash?0:mark[1]);
+  x-=v.x;y-=v.y;
+  if(g.dash){
+   let w=(numbered?.49:.703)*k;y-=g.p.h*k*.92;
+   rect(el,x-w,y-w,2*w,2*w);
+  }else{el.style.left=x+'px';el.style.top=y+'px'}
+  const label=el.firstElementChild;
+  el.classList.toggle('numbered',numbered);
+  show(label,numbered);
+  if(numbered){
+   setText(label,j+1);
+   // Stack labels vertically when two crossed strokes share an endpoint.
+   let rise=(g.dash?.49*k:2.735*u)+2.2*u;
+   while(positions.some(([X,Y])=>abs(X-x)<4.7*u&&abs(Y-y+rise)<4.7*u))rise+=4.75*u;
+   positions.push([x,y-rise]);label.style.setProperty('--rise',rise+'px');
+  }
+ });
 }
 function refreshHUD(){
  const g=game,p=g.p,isCount=phase==='count',isLive=phase==='play',warn=g.lanes[0],dd=g.duel;
@@ -3293,22 +3386,8 @@ function refreshHUD(){
   if(g.dash){
    a.route.style.width=(100*g.progress).toFixed(2)+'%';
    setText(a.dist,Math.floor(g.progress*100+.0001)+'%');
-   if(a.rail){
-    show(a.rail,isLive);show(a.sight,isLive&&!!g.aim);
-    let last=g.lanes[g.lanes.length-1];
-    let chosen=g.aim?.[0]??last?.x;
-    a.rail.style.setProperty('--target',(50+50*(chosen||0)/g.w)+'%');
-    a.rail.style.setProperty('--moving',(50+50*p.x/g.w)+'%');
-    a.rail.classList.toggle('aim',!!g.aim);
-    a.rail.classList.toggle('empty',chosen==null);
-    a.rail.classList.toggle('locked',!g.canStrike);
-    if(g.aim){
-     let [x,y,k]=v.screen(g.aim[0],0);
-     let w=.703*k;
-     rect(a.sight,x-v.x-w,y-v.y-p.h*k*.92-w,2*w,2*w);
-    }
-   }
   }
+  if(a.cook)drawAims(a,g,isLive);
   drawCounters(a,g);
   show(a.go,isCount);show(a.bark,isLive&&a.nextTip>g.clock&&!(g.dash&&(g.lanes.length||a.cook&&g.aim)&&!a.bark.classList.contains('bad')));
   if(isCount){
@@ -3338,17 +3417,26 @@ function refreshHUD(){
    });
    a.level.dataset.tier=power;
    a.level.classList.toggle('ready',holding&&g.canStrike&&qty>1);
-   a.level.classList.toggle('up',power>0&&g.clock-power*i<1.53&&!holding);
-   let header=power===0?'单刀':power===1?'长按双刀':'长按三刀';
+   a.level.classList.toggle('up',power>0&&g.clock-power*i<1.53&&!holding&&!(g.clock<a.limited?.until));
+   let header=power===0?'单刀':power===1?'双指双刀':'三指三刀';
    let sub=power<2?soon+' 秒后升'+(power?'三':'双')+'刀':g.refill.toFixed(2)+' 秒回刀';
    let fill=power===2?1:(g.clock-i*power)/i;
    if(holding){
     header=!g.canStrike?g.left<g.lead?'收刀':'恢复中':'松手出 '+qty+' 刀';
-    const another=qty<min(stock,power+1);
-    sub=another?'继续按住加刀':!g.canStrike?'暂不能出刀':power===0?sub:qty===1?'瞄准中':qty===2?'双刀就绪':'三刀就绪';
-    fill=another?clamp((elapsed-(qty-1)*HOLD_TIME)/HOLD_TIME):g.canStrike?1:g.charge<1?g.charge:0;
+    const manual=g.fingerLines?.length||0,another=qty<g.strikeLimit;
+    if(!g.canStrike)sub='暂不能出刀';
+    else if(manual>qty){
+     if(power+1<=qty)sub=soon+' 秒后升'+(power?'三':'双')+'刀';
+     else sub=stock<=qty?'备刀不足':'等刀线落下';
+    }else if(manual)sub=another?'可再加一指':qty===2?'双指齐发':'三指齐发';
+    else if(another)sub=qty===1?'加指或长按':'继续按住加刀';
+    else if(power)sub=qty===1?'瞄准中':qty===2?'双刀就绪':'三刀就绪';
+    fill=another&&!manual?clamp((elapsed-(qty-1)*HOLD_TIME)/HOLD_TIME):g.canStrike?1:g.charge<1?g.charge:0;
+   }else if(a.limited&&g.clock<a.limited.until&&(!a.limited.locked||power+1===a.limited.count)){
+    header='本次 '+a.limited.count+' 刀';
+    if(!a.limited.locked)sub='等待回刀';
    }else if(power>0&&g.clock-power*i<1.53){
-    header='备刀上限 +1';sub=power===1?'已解锁双刀':'已解锁三刀';
+    header=power===1?'双指已解锁':'三指已解锁';sub='备刀上限 +1';
    }
    setText(a.tier,header);setText(a.levelTime,sub);
    a.level.style.setProperty('--grow',(100*fill).toFixed(1)+'%');
@@ -3370,21 +3458,17 @@ function refreshHUD(){
    a.pop.style.transform='translate(-50%,-50%) scale('+(1+.184*exp(-7.3*r.age))+')';
   }
   a.rush.style.opacity=opts.motion?g.flash*3.9:0;
-  show(a.finger,!!(a.cook&&g.aim&&!g.dash));
-  if(g.aim&&a.cook){
-   let [x,y]=g.dash?v.screen(g.aim[0],0):v.screen(...g.aim);a.finger.style.left=(x-v.x)+'px';a.finger.style.top=(y-v.y)+'px';
-  }
  }
 }
 function helpPanel(){
  if(phase==='menu'?opts.dash:game.dash)return '<h2>寒冰冲刺</h2>'+
  '<section class="helpblock"><h3>'+icon('tofu')+'豆腐怎么躲</h3><p>豆腐自动向前。按住<b>左右滑动</b>，或用 A、D 和方向键。先躲红线，再躲错时追来的第二波。倒计时归零时切开，继续控制较大的一块。</p></section>'+
- '<section class="helpblock"><h3>'+icon('knife')+'厨师怎么打</h3><p>右屏<b>左右瞄准，松手发射</b>，斜划可转向。每 10 秒增加一格备刀，长按可发双刀、三刀。每道耗一格，松手后 <em>'+leadText(phase==='menu'?opts.pace:game.pace)+'</em> 命中。</p></section>'+
+ '<section class="helpblock"><h3>'+icon('knife')+'厨师怎么打</h3><p>右屏左右瞄准，斜划转向。第 10、20 秒解锁<b>双指、三指</b>。每指瞄准一刀，抬一指齐发。也可单指长按。每刀一格，预警 <em>'+leadText(phase==='menu'?opts.pace:game.pace)+'</em> 命中。</p></section>'+
  '<section><h3>'+icon('ice')+'怎么赢</h3><p>坚持 30 秒冲到寒冰枪前。单人舒缓、标准、疾速分别需保留 8.5%、20%、25%。双人保住 25% 就赢。</p></section>'+
  btn('close','play','明白了','teal single');
  return '<h2>怎么玩</h2>'+
  '<section class="helpblock"><h3>'+icon('tofu')+'豆腐怎么躲</h3><p>在自己这一侧按住滑动，往任意方向躲。电脑用 <b>WASD</b> 或方向键。刀线旁的数字是落刀倒计时。切中时豆腐沿线分开，你控制较大的一块。</p></section>'+
- '<section class="helpblock"><h3>'+icon('knife')+'厨师怎么切</h3><p>右屏<b>划线后松手</b>，轻点竖切。每 15 秒增加一格备刀，长按可发双刀、三刀。每道耗一格，松手后 <em>'+leadText(phase==='menu'?opts.pace:game.pace)+'</em> 落刀。</p></section>'+
+ '<section class="helpblock"><h3>'+icon('knife')+'厨师怎么切</h3><p>右屏轻点竖切，划线斜切。第 15、30 秒解锁<b>双指、三指</b>。每指划一刀，抬一指齐发。也可单指长按。每刀一格，预警 <em>'+leadText(phase==='menu'?opts.pace:game.pace)+'</em> 落刀。</p></section>'+
  '<section><h3>怎么赢</h3><p>单人尽量坚持，剩余低于 8.5% 结束。双人限时 45 秒，低于 25% 厨师赢，否则豆腐赢。两个人可同时触控，也可用键盘和鼠标对战。</p></section>'+
  btn('close','play','明白了','teal single');
 }
@@ -3458,7 +3542,8 @@ const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify({...record,setti
 const canvas=$('#stage'),touch=$('#touch'),audioMix=new Foley(opts);
 let linkGame=null,stage,phase='boot',panel='',game=new Round(),views=[],areas=[],vw=0,vh=0;
 let anim=0,prev=0,hold=0,countdown=0,lastTick=0,mode='solo',newRecord=false,pausedDT=0,firstLoad=true;
-let moving=null,aiming=null,keys=new Set(),needsPaint=true,autoScale=1,performanceLog=[],lastChange=0,entryId=0,endingAt=0;
+const aiming=new Map(); // Active right-side contacts in first-touch order.
+let moving=null,keys=new Set(),needsPaint=true,autoScale=1,performanceLog=[],lastChange=0,entryId=0,endingAt=0;
 let tapPath=null,idleFor=0,helped=false,wrongSide=false,lastMove=-9;
 const pics={},loaded={};
 const img=key=>new Promise((ok,no)=>{
@@ -3513,11 +3598,17 @@ function closePanel(){
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  audioMix.sync(phase==='play'||phase==='count',document.hidden);
 }
+function resetChef(){
+ // Forget the entire group before releasing capture. Later ups must not issue single cuts.
+ const ids=[...aiming.keys()];
+ aiming.clear();game?.clearAim();
+ for(let id of ids)if(touch.hasPointerCapture(id))touch.releasePointerCapture(id);
+}
 function resetHands(){
- for(let id of [moving?.id,aiming?.id]){
-  if(id!=null&&touch.hasPointerCapture(id))touch.releasePointerCapture(id);
- }
- moving=null;aiming=null;keys.clear();game?.release();tapPath=null;if(game){game.aim=null;game.draft=null}
+ resetChef();
+ const id=moving?.id;
+ moving=null;keys.clear();game?.release();tapPath=null;
+ if(id!=null&&touch.hasPointerCapture(id))touch.releasePointerCapture(id);
 }
 let resuming=false;
 function goHome(){
@@ -3626,6 +3717,9 @@ function faceAt(v,x,y){
  let q=v.world(x,y,0),r=v.world(x,y,game.p.h),p=game.p;
  return (contains(p.P,q[0]-p.x,q[1]-p.y,-.12)||contains(p.P,r[0]-p.x,r[1]-p.y,-.12));
 }
+function chefStrokes(){
+ return Array.from(aiming.values(),({a,b})=>[a,!game.dash&&!clipLine(fromStroke(a,b),game.w)?a:b]);
+}
 function handStart(e){
  if(phase!=='play'&&phase!=='count'||panel||e.button>0)return;
  e.preventDefault();
@@ -3633,11 +3727,11 @@ function handStart(e){
  let i=views.findIndex(v=>x>=v.x&&x<v.x+v.w&&y>=v.y&&y<v.y+v.h);if(i<0)return;
  let v=views[i],id=e.pointerId;
  if(v.right){
-  if(aiming)return;
-  let a=aimPoint(v,x,y);
-  aiming={id,v,a,i,x,y,lastX:x,lastY:y};
-  game.aimSince=game.clock;
-  game.aim=a;game.draft=game.dash?game.aimLine(a,a):fromStroke(a,a);
+  if(aiming.has(id)||aiming.size>=3)return;
+  const a=aimPoint(v,x,y);
+  if(!aiming.size)game.aimSince=game.clock;
+  aiming.set(id,{v,a,b:a,i});
+  game.setAim(chefStrokes());
  }else{
   if(moving)return;
   tapPath=null;game.release();lastMove=game.clock;
@@ -3648,10 +3742,10 @@ function handStart(e){
 function handMove(e){
  if(phase!=='play'&&phase!=='count'||panel)return;
  let x=e.clientX,y=e.clientY,id=e.pointerId;
- if(id===aiming?.id){
-  aiming.lastX=x;aiming.lastY=y;
-  game.aim=aimPoint(aiming.v,x,y);
-  game.draft=game.dash?game.aimLine(aiming.a,game.aim):fromStroke(aiming.a,game.aim);
+ if(aiming.has(id)){
+  const hand=aiming.get(id);
+  hand.b=aimPoint(hand.v,x,y);
+  game.setAim(chefStrokes());
   e.preventDefault();
  }else if(id===moving?.id){
   const a=moving,v=a.v;
@@ -3668,20 +3762,27 @@ function handMove(e){
 }
 function handEnd(e,cancel=false){
  let id=e.pointerId;
- if(id===aiming?.id){
-  let a=aiming;aiming=null;
-  let b=aimPoint(a.v,e.clientX,e.clientY);
+ if(aiming.has(id)){
+  const a=aiming.get(id);
   if(!cancel&&phase==='play'&&!panel){
-   if(!game.dash&&!clipLine(fromStroke(a.a,b),game.w))b=a.a;
-   const count=game.aimCount;
-   let hit=linkGame&&mode==='right'?linkGame.attack(a.a,b,count):game.swing(a.a,b,count);
+   // First finger lifted commits all previews at one timestamp. The left
+   // player still owns their captured pointer, even across the screen seam.
+   a.b=aimPoint(a.v,e.clientX,e.clientY);
+   const count=game.aimCount,strokes=chefStrokes().slice(0,count);
+   const hit=linkGame&&mode==='right'?linkGame.attack(strokes,count):game.strike(strokes,count);
    if(!hit){
     audioMix.event('deny');
     let msg=game.left<game.lead?'已经来不及出刀':game.charge<1?'刀势恢复中':game.cool>0?'收刀中':'请在砧板上划线';
     ping(areas[a.i],msg,'bad',.54);
-   }else if(areas[a.i])areas[a.i].nextTip=0;
+   }else if(areas[a.i]){
+    const area=areas[a.i];
+    area.nextTip=0;
+    // A quick tap may end before the next HUD draw. Explain any reduced
+    // volley on the chef's meter without obscuring either playfield.
+    area.limited=aiming.size>count?{count,locked:count===game.power+1,until:game.clock+1.04}:null;
+   }
   }
-  game.aim=null;game.draft=null;
+  resetChef();
  }else if(id===moving?.id){
   let a=moving;
   if(!cancel&&(e.clientX!==a.px||e.clientY!==a.py))handMove(e);
@@ -3806,7 +3907,7 @@ async function boot(){
  show($('#boot'),false);goHome();
  touch.addEventListener('pointerdown',handStart);touch.addEventListener('pointermove',handMove);
  touch.addEventListener('pointerup',e=>handEnd(e));touch.addEventListener('pointercancel',e=>handEnd(e,true));
- touch.addEventListener('lostpointercapture',e=>{if(e.pointerId===aiming?.id||e.pointerId===moving?.id)handEnd(e,true)});
+ touch.addEventListener('lostpointercapture',e=>{if(aiming.has(e.pointerId)||e.pointerId===moving?.id)handEnd(e,true)});
  window.addEventListener('pointerdown',()=>audioMix.open(),{capture:true,passive:true});
  document.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
