@@ -1247,10 +1247,15 @@ const STORM_PERIOD=20, STORM_INTRO=1.45, STORM_GAP=10/120, STORM_OUT=.38;
 // Four alternating strokes and a heavier release. Keyframes and sound are
 // driven by the same 120 Hz clock, including after a linked pause.
 const STORM_STROKES=[40,70,97,123];
+// Sprint finale only. The blades enclose the footprint projected onto their
+// common normal, with one percent of that footprint on either side for touch.
+// Even at the easy cutoff, span >= area / BASE_D >= .1632. With pitch at
+// least .65*.94 of this and at most 12.17 units across, 128 tips suffice.
+const BOSS_EDGE=.01, MAX_STORM_BLADES=128;
 function curdSpan(P,slope){
  let lo=Infinity,hi=-Infinity;
  for(const [x,y] of P){const a=x-y*slope;lo=min(lo,a);hi=max(hi,a)}
- return hi-lo;
+ return {width:hi-lo,mid:(lo+hi)*.5};
 }
 function frontDepth(s,t){
  const u=clamp((t-s.opens)/s.flight);
@@ -1453,7 +1458,7 @@ class Round {
  launchStorm(){
   const s=this.storm,p=this.p,r=this.rng,wide=this.w/HALF_REG;
   const harder=this.duel||this.dash?0:min(4,this.storms-1);
-  const j=s.index,duo=this.duel,pace=this.pace;
+  const j=s.index,duo=this.duel,pace=this.pace,boss=this.dash&&!duo;
   // Even a triangular remnant can project farther ahead of its centroid
   // than the original block. Finish banking before first possible contact.
   s.near=this.dash?max(1.035,p.b.t+max(0,p.y)+.035):HALF_DEPTH;
@@ -1464,7 +1469,7 @@ class Round {
   // A given display-space error there spans more of the board in world units.
   const panorama=wide-1;
   const delay=base[pace]+(j===0?.113:0)-min(.165,.043*j+.021*harder)+.042*panorama;
-  s.exit=this.dash?-1.22:-HALF_DEPTH-.12;
+  s.exit=this.dash?(boss?min(-1.22,p.b.b-.035):-1.22):-HALF_DEPTH-.12;
   s.opens=s.age;s.front=s.far;s.loss=0;s.landed=false;s.contact=false;
   s.blades=[];s.bars=[];s.flanks=[];s.extent=this.w;
   // Every path is chosen once. Rows drift in alternating directions, then
@@ -1473,9 +1478,18 @@ class Round {
   s.turn=Math.sign(driftSign);
   s.slide=s.turn*(duo?.79:1)*(1.39+1.27*r()+.12*j)*(j===0?.52:1)*Math.pow(wide,.53);
   const tilt=-s.turn*(.053+r()*(this.dash?.134:.159));
-  const clearance=max(.114,(duo?[.412,.296,.252]:[.304,.191,.16])[pace]+r()*.023-.014*j-.009*harder)+.15*panorama;
-  const norm=hypot(1,tilt),stride=curdSpan(p.P,tilt)+clearance*norm;
-  const interval=(duo?.689:[.681,.581,.522][pace])*Math.pow(wide,.46);
+  // Measure the *new* polygon on each release, including asymmetric corners.
+  // x - tilt*y is the unnormalised coordinate of a cutting edge. The extrema
+  // put both edges the same distance from the tofu even after an oblique cut.
+  const {width:span,mid:middle}=curdSpan(p.P,tilt),norm=hypot(1,tilt);
+  const clearance=boss?2*BOSS_EDGE*span:
+   (max(.114,(duo?[.412,.296,.252]:[.304,.191,.16])[pace]+r()*.023-.014*j-.009*harder)+.15*panorama)*norm;
+  const stride=span+clearance;
+  // Shrink the rest of the row too. A thin slice must not fit between two
+  // neighbouring blades or between the outermost blade and the board rim.
+  const pitch=(duo?.689:[.681,.581,.522][pace])*Math.pow(wide,.46);
+  const interval=boss?min(pitch,.65*span):pitch;
+  s.plume=boss?min(1,interval/.54):1;
   const xRoom=[this.w+p.x+p.b.l,this.w-p.x-p.b.r];
   const toward=min(...xRoom)>stride*.55+.29?(r()<.5?1:-1):xRoom[1]>xRoom[0]?1:-1;
   const available=xRoom[toward>0?1:0];
@@ -1494,25 +1508,32 @@ class Round {
    if(!duo&&(j>=2||harder>=2))flank(p.y+dy+(dir>0?p.b.t:p.b.b)+dir*.23);
   }
   const response=duo?.346:pace===0?.337:pace===1?.243:.206;
-  let lo=Infinity,hi=-Infinity;
-  for(const [x,y]of p.P){lo=min(lo,x-tilt*y);hi=max(hi,x-tilt*y)}
-  const from=p.x-tilt*(p.y+dy);
+  // In the sprint the vertical displacement from a detached corner settles
+  // back to the runner's rail before contact. Aim at that rail.
+  const from=boss?p.x:p.x-tilt*(p.y+dy);
   // Place one and only one passable seam. Pack the other lanes all the
   // way to the rim. The centre of mass can reach it at keyboard speed.
-  const middle=(lo+hi)*.5;
   const pivot=clamp(tilt*dy+(r()-.5)*min(.22,p.b.w*.31),-.25,.25);
   const minMove=max(.29,toward*(pivot-middle)+stride*.5);
   const reach=sqrt(max(0,((delay-response)*this.speed)**2-dy*dy))*wide;
   const room=min(reach,available-.086);
   const extra=max(0,min(3,Math.floor((room-minMove)/interval)));
   const skip=extra>0?extra-(extra>1&&r()<.35?1:0):0;
-  const move=min(available-.04,minMove+interval*skip);
+  let move=min(available-.04,minMove+interval*skip);
+  if(boss){
+   // Keep the centre reachable with a whole number of keyboard frames.
+   // Quantise only the initial placement, never the player's own motion.
+   const quantum=this.speed*step*6;
+   move=quantum*min(Math.floor((available-.04)/quantum),max(1,Math.round(move/quantum)));
+  }
   const slot=from+toward*move+middle;
-  s.flight=Math.ceil(max(delay,response+hypot(move/wide,dy)/this.speed)*120)*step;
+  // A few more ticks to read the moving row, identical clearance at all speeds.
+  const settle=boss?[6,4,2][pace]:0;
+  s.flight=(Math.ceil(max(delay,response+hypot(move/wide,dy)/this.speed)*120)+settle)*step;
   s.ends=s.opens+s.flight+(s.near-s.exit)/s.speed;
   for(const sign of [-1,1]){
    let x=slot+sign*stride*.5;
-   for(let i=0;i<36;i++){
+   for(let i=0;i<MAX_STORM_BLADES;i++){
     if(sign*x>this.w+abs(tilt)*HALF_DEPTH+.003)break;
     const l={id:++this.id,nx:1/norm,ny:-tilt/norm,d:x/norm,x,slope:tilt,cut:false};
     if(clipLine(l,this.w)){
@@ -1523,7 +1544,7 @@ class Round {
       s.bars.push({...crossBlade(l,-sign),id:++this.id,cut:false});
      }
     }
-    x+=sign*interval*(i<skip&&sign===-toward?1:.873+.238*r());
+    x+=sign*interval*(i<skip&&sign===-toward?1:boss?.94+.12*r():.873+.238*r());
    }
   }
   s.blades.sort((a,b)=>a.x-b.x);
@@ -2994,11 +3015,41 @@ uniform vec4 preview[3]; // per-blade draft, chef view only
 vec3 alarm(vec3 col, vec2 xy, bool raised){
  for(int i=0;i<7;i++){
   if(i>=count)break;
-  if((xy.x-limits[i].x)*limits[i].y>0.)continue;
   vec4 a=warnings[i];float len=dot(xy,a.xy)-a.z,d=abs(len);
   float f=dot(xy,vec2(-a.y,a.x));
   float t=sat(a.w/.88),last=1.-smoothstep(.035,.28,a.w);
   float aa=max(fwidth(len),.007);
+  float cap=limits[i].x,side=limits[i].y;
+  if((xy.x-cap)*side>0.)continue;
+  // The low sprint camera compresses horizontal strokes especially strongly.
+  // A broad, dark-edged sash carries moving chevrons. Only its bright centre
+  // is the cut. The chevrons stop exactly at the end of a half-width sweep.
+  if(abs(a.y)>.94){
+   bool halfCut=abs(side)>.5;
+   float width=(raised?.117:halfCut?.321:.199)*(1.+.21*last);
+   float q=d/width,w=clamp(aa/width,.018,.51);
+   if(q<2.45){
+    float heat=1.-smoothstep(.06,.49,a.w);
+    float path=halfCut?(xy.x-cap)*side:-abs(f);
+    float cycle=path*(halfCut?1.19:1.34)+a.w*2.35+.29*q;
+    float arrow=abs(fract(cycle+.5)-.5);
+    float flank=1.-smoothstep(.18,.18+.23*w,arrow);
+    float ink=1.-smoothstep(1.09-.46*w,1.09+.54*w,q);
+    float band=1.-smoothstep(.94-.45*w,.94+.55*w,q);
+    float rim=1.-smoothstep(.042,.042+.74*w,abs(q-.84));
+    float core=1.-smoothstep(.112,.112+.76*w,q);
+    float halo=(1.-smoothstep(.91,2.45,q))*(.46+.26*heat);
+    vec3 scarlet=mix(vec3(.93,.088,.016),vec3(1.,.025,.023),heat);
+    vec3 gold=mix(vec3(1.,.612,.056),vec3(1.,.878,.31),last);
+    col=mix(col,vec3(1.,.147,.009),halo);
+    col=mix(col,vec3(.312,.029,.013),ink*.94);
+    col=mix(col,scarlet,band);
+    col=mix(col,gold,flank*band*(raised?.54:.93));
+    col=mix(col,vec3(1.,.886,.434),rim*.937);
+    col=mix(col,vec3(1.,1.,.925),core*(.89+.11*heat));
+   }
+   continue;
+  }
   if(d<.65+aa){
    float beat=.5+.5*cos(a.w*24.);
    vec3 amber=vec3(1.,.474,.023),red=vec3(1.,.084,.026);
@@ -3064,7 +3115,7 @@ uniform vec4 outline[12];
 uniform int edges;
 uniform vec4 ritual;   // exposure, time, actual moving edge Y, radiant intensity
 uniform int tongues;
-uniform float embers[40];
+uniform vec4 embers[${MAX_STORM_BLADES/4}];
 uniform vec4 sideTips;
 uniform int crossings;
 ${runGround}
@@ -3168,7 +3219,17 @@ void main(){
    // The wood in front of the wind never shows a projected target line.
    if(ritual.w>.001&&abs(dy)<1.42){
     float dist=20.;
-    for(int i=0;i<40;i++){if(i>=tongues)break;dist=min(dist,abs(xy.x-embers[i]));}
+    // Shared slope keeps the actual toes sorted even when the row banks.
+    // Search for the closest one so even a very thin piece costs at most
+    // eight samples per illuminated floor pixel.
+    int low=0,high=tongues-1;
+    for(int i=0;i<8;i++){
+     if(low>high)break;
+     int j=(low+high)>>1;
+     float dif=xy.x-embers[j>>2][j&3];
+     dist=min(dist,abs(dif));
+     if(dif<0.)high=j-1;else low=j+1;
+    }
     float grain=.86+.14*sin(144.*xy.y+5.3*xy.x+ritual.y*2.);
     float light=exp(-4.78*dist-2.96*abs(dy))+.44*exp(-1.951*dist-2.27*abs(dy));
     muted+=table*ritual.w*grain*(vec3(1.155,.36,.039)*light+vec3(1.,.69,.215)*exp(-31.*dist-6.5*abs(dy)));
@@ -3647,7 +3708,11 @@ class Stage{
   gl.uniform4f(u.ritual,storm?.wash||0,storm?.age||0,l.storm?.front||0,storm?.shine||0);
   const tips=storm?.tips||[];
   gl.uniform1i(u.tongues,tips.length);
-  if(tips.length)gl.uniform1fv(u.embers,tips);
+  if(tips.length){
+   const packed=this.tipPositions||(this.tipPositions=new Float32Array(MAX_STORM_BLADES));
+   packed.set(tips);
+   gl.uniform4fv(u.embers,packed.subarray(0,(tips.length+3)&~3));
+  }
   const sides=l.storm?.flanks;
   gl.uniform1i(u.crossings,sides?.length||0);
   if(sides?.length)gl.uniform4f(u.sideTips,flankX(l.storm,l.storm.age),sides[0].d,sides[1]?.d||0,sides[2]?.d||0);
@@ -4481,36 +4546,39 @@ function crescentShape(g,B,j){
  const k=1+.033*max(0,y-1),seed=j*7.259+s.index*3.41;
  const lift=.982+.047*sin(3.41*t+seed)+.046*cos(.7*seed);
  const h=(g.dash?4.05:mix(3.61,2.04,smooth(2.58,4.89,y)))*k*lift;
- const flare=.81+.29*smooth(.012,.323,t-s.opens);
+ // Keep the tall crest and narrow just the sideways curl and smoke when
+ // cutting a thin remnant. The centre of the toe is always the actual edge.
+ const flare=.81+.29*smooth(.012,.323,t-s.opens),plume=s.plume||1;
  const point=(z,trail=0,off=0)=>{
   const bend=k*(1.62*z*z*z+.25*z*z-.056*z);
   const arc=dir*flare*curl*(.904*z*z*z-.18*sin(PI*z));
-  return [x+k*(arc+off)+l.slope*bend*.58,y+bend+k*trail,.018+z*h];
+  return [x+k*(arc+off)*plume+l.slope*bend*.58,y+bend+k*trail,.018+z*h];
  };
  return {k,dir,h,seed,point};
 }
 // A transverse slice has a white-hot edge and a swept ember tail. It
 // terminates at its paired upright knife and cannot extend across the gap.
 function drawCrossWind(quad,line,side,cap,y,w,alpha,t,span,storm){
- const strength=storm?1.17:1,depth=1+.039*max(0,y-1);
+ const strength=storm?1.32:1.065,depth=1+.039*max(0,y-1);
  const len=max(0,(w+side*cap)*span);
  if(len<.015||alpha<.001)return;
  const V=(u,tail=0,z=0)=>{
   const arch=sin(PI*u),lift=.226+.255*arch+.014*sin(11*u+12*t);
   return [cap-side*u*len,y+depth*tail,(lift*strength+z)*depth];
  };
- const n=24,warm=[1,.154,.034],hot=[1,.942,.746];
+ const n=24,warm=[1,.035,.055],hot=[1,.983,.899];
  for(let i=0;i<n;i++){
   const a=i/n,b=(i+1)/n,A=V(a),B=V(b);
-  const f=.42+.58*sin(PI*b),k=alpha*f;
+  const f=.59+.41*sin(PI*b),k=alpha*f;
   const lean=.85+.23*sin(18*b+13*t);
-  quad(A,B,V(b,1.053*f,.35*f),V(a,1.053*f,.35*f),[1,.13,.025,.86*k],[1,.027,.011,.0]);
+  quad(A,B,V(b,1.14*f,.54*f),V(a,1.14*f,.54*f),[1,.042,.035,.94*k],[1,.012,.088,.0]);
   quad(A,B,V(b,1.69*f,-.186),V(a,1.69*f,-.186),[1,.061,.09,.61*k],[1,.026,.061,0]);
   quad(A,B,V(b,.32*f,-.13),V(a,.32*f,-.13),[1,.68,.127,k],[1,.117,.005,.058*k]);
-  line(A,B,.142*depth,warm,.71*k);
-  line(A,B,.061*depth,[1,.479,.052],.997*k);
-  line(A,B,.027*depth,hot,k);
-  line(V(a,.46*f,.168*f),V(b,.46*f,.168*f),.014*depth,[1,.591,.206],.84*k);
+  line(A,B,.178*depth,warm,.87*k);
+  line(A,B,.091*depth,[1,.355,.072],k);
+  line(A,B,.04*depth,hot,k);
+  line(V(a,.48*f,.253*f),V(b,.48*f,.253*f),.024*depth,[1,.605,.28],.9*k);
+  line(V(a,.13*f,-.165*f),V(b,.13*f,-.165*f),.017*depth,[1,.329,.141],.77*k);
   if(i%2===0){
    const life=(i*.427+t*2.3)%1;
    line(V(b,life*lean,.37*life),V(b,life*lean+.16,.372*life),depth*.017,hot,k*(1-life));
@@ -4711,7 +4779,7 @@ Object.assign(Stage.prototype,{
  },
  windMesh(shapes){
   const B=this.burst,gl=this.gl,u=this.stormEdge,S=this.ribbon;
-  const n=this.quality===0?15:23;
+  const n=min(this.quality===0?15:23,max(11,Math.floor(710/shapes.length)));
   S.length=0;
   for(const {dir,point,seed,across} of shapes){
    const vert=(p,x,z,layer)=>S.push(...p,x,z,seed,layer+(across?2:0));
@@ -4829,7 +4897,8 @@ Object.assign(Stage.prototype,{
     const {k,dir,point,seed,across}=shapes[j],l=across?s.flanks[j-s.blades.length]:s.blades[j];
     const toe=point(.003);
     const strength=shine*(.853+.123*sin(t*17.82+seed));
-    star(toe,.265*k,strength,ivory);
+    const plume=across?1:s.plume;
+    star(toe,.265*k*sqrt(plume),strength,ivory);
     // At grazing angles the hot edge of the transverse mesh projects to
     // less than a pixel. Give that same edge a continuous camera-facing rib.
     if(across){
@@ -4837,9 +4906,9 @@ Object.assign(Stage.prototype,{
      for(let i=0;i<n;i++){
       const a=i/n,b=(i+1)/n,u=.32+.68*sin(PI*a);
       const A=point(a),C=point(b);
-      line(A,C,.082*u,[1,.18,.038],.96*strength);
-      line(A,C,.038*u,[1,.81,.48],strength);
-      line(A,C,.019*u,[1,1,.946],strength);
+      line(A,C,.122*u,[1,.069,.028],.99*strength);
+      line(A,C,.062*u,[1,.589,.36],strength);
+      line(A,C,.032*u,[1,1,.946],strength);
       const B=point(a,.31*sin(PI*a)),D=point(b,.31*sin(PI*b));
       line(B,D,.014*u,[1,.56,.286],.84*strength);
      }
@@ -4848,7 +4917,7 @@ Object.assign(Stage.prototype,{
     line(toe,point(.036,1.39,.083*dir),.059*k,ivory,strength,.04,.062);
     // Small, hot fragments stream back from the travelling rib; they never
     // extend forward to mark an opening before the wind gets there.
-    for(let i=0;i<(this.reduced?4:this.quality===0?9:19);i++){
+    for(let i=0;i<(this.reduced?4:this.quality===0?9:19)*plume;i++){
      const u=(rnd()+t*(1.327+rnd()*1.26))%1;
      const z=rnd()*.927,side=U2(rnd);
      const P=point(z,u*1.88,side*(.091+.482*u));
@@ -5645,9 +5714,9 @@ function handEnd(e,cancel=false){
   if(shortTap){
    const [x,y]=game.dash?[aimPoint(a.v,e.clientX,e.clientY)[0],0]:a.v.world(e.clientX,e.clientY);
    const p=game.p,dx=x-p.x;
-   // During a barrage the next step can be as short as half the body width.
-   // Keep the centre for grabbing, but let a deliberate edge tap step there.
-   const edgeTap=game.storm&&(abs(dx)>.73*(dx>0?p.b.r:-p.b.l)||
+   // A narrow diagonal slice can span the new destination on screen. A
+   // short tap there still means move. Grips continue through handMove.
+   const edgeTap=game.storm&&(fineTap(game)||abs(dx)>.73*(dx>0?p.b.r:-p.b.l)||
      !game.dash&&abs(y-p.y)>.73*(y>p.y?p.b.t:-p.b.b));
    if((!a.actor||edgeTap)&&abs(x)<game.w+.45&&abs(y)<HALF_DEPTH+.45){game.drag(x,y);tapPath=game.target}
    else game.release();
@@ -5672,6 +5741,15 @@ function handEnd(e,cancel=false){
   moving=null;
  }
  if(touch.hasPointerCapture(id))touch.releasePointerCapture(id);
+}
+function fineTap(g){return g.dash&&!g.duel&&g.storm?.blades.length>0}
+function finishTap(g){
+ if(!tapPath||!g.target)return;
+ // The normal tap deadband can exceed both margins of the last opening.
+ // Finish the final fraction of a step at the requested x, without snapping
+ // to a blade, steering for the player or changing the normal speed cap.
+ const arrived=fineTap(g)?abs(g.p.x-g.target[0])<1e-7:hypot(g.p.x-g.target[0],g.p.y-g.target[1])<.035;
+ if(arrived){tapPath=null;g.release()}
 }
 function steerFromKeys(){
  let on=(k)=>+keys.has(k);
@@ -5717,7 +5795,7 @@ function updateFrame(dt){
   }
  }else if(phase==='play'||phase==='finish'){
   hold+=dt;
-  if(tapPath&&g.target&&hypot(g.p.x-g.target[0],g.p.y-g.target[1])<.035){tapPath=null;g.release()}
+  finishTap(g);
   if(linkGame&&mode==='left')linkGame.tick(dt);
   while(hold>=step-1e-10){g.update();hold-=step}
   if(phase==='finish'&&g.endAge>(g.counter?END_BEAT.menu:.858)){phase='result';openPanel('result')}
