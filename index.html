@@ -1243,7 +1243,15 @@ const CUT_OFF=.085, DUEL_CUT=.25, DUEL_TIME=45;
 const LEAD=[1.12,.90,.72], FLICK=.20, RECOVER=.285, SLOTS=3, MAX_SLOTS=5, MAX_LOCKS=7, HOLD_TIME=.32;
 // Every crescent is a moving, vertical cutting edge in board coordinates.
 // The renderer and the contact solver use the very same edge, even on a replay.
-const STORM_PERIOD=20, STORM_INTRO=.75, STORM_GAP=.125, STORM_OUT=.38;
+const STORM_PERIOD=20, STORM_INTRO=1.45, STORM_GAP=.125, STORM_OUT=.38;
+// Four alternating strokes and a heavier release. Keyframes and sound are
+// driven by the same 120 Hz clock, including after a linked pause.
+const STORM_STROKES=[40,70,97,123];
+function curdSpan(P,slope){
+ let lo=Infinity,hi=-Infinity;
+ for(const [x,y] of P){const a=x-y*slope;lo=min(lo,a);hi=max(hi,a)}
+ return hi-lo;
+}
 function frontDepth(s,t){
  const u=clamp((t-s.opens)/s.flight);
  if(u>=1)return s.near-(t-s.opens-s.flight)*s.speed;
@@ -1431,8 +1439,10 @@ class Round {
   // No steering towards the player, saved answer, or safe-region test.
   const tilt=(s.index%2?-1:1)*(r()<.5?1:-1)*(.026+r()*(this.dash?.128:.179));
   const pivot=p.x-tilt*p.y+(r()-.5)*min(.48,p.b.w*.32);
-  const broad=this.pace===0?1.27:this.pace===1?.987:.796;
-  const stride=max(1.22,p.b.w+abs(tilt)*p.b.h)+broad+.109*r()-.033*harder;
+  // Fit the interval to the surviving polygon projected across the path.
+  // A diagonal corner cut can make this much smaller than its bounding box.
+  const clearance=[.535,.398,.341][this.pace]+r()*.044-.027*s.index-.012*harder;
+  const stride=curdSpan(p.P,tilt)+max(.264,clearance)*hypot(1,tilt);
   const interval=([.893,.767,.677][this.pace]-.015*harder)*Math.pow(wide,.47);
   // Mix edge-to-edge runs with split openings. Allow the wider interval to
   // fall beyond an extra blade if there is room to get there at walking speed.
@@ -1494,7 +1504,11 @@ class Round {
  updateStorm(dt){
   const s=this.storm;
   this.stormTicks++;s.age=++s.ticks*step;
-  if(s.age+1e-7<STORM_INTRO)return;
+  if(s.age+1e-7<STORM_INTRO){
+   const i=STORM_STROKES.indexOf(s.ticks+8);
+   if(i!==-1)this.emit('flourish',i);
+   return;
+  }
   this.updateFx(dt);
   const p=this.p,x=p.x,y=p.y;
   if(!s.blades.length&&s.age>=s.opens-1e-7)this.launchStorm();
@@ -2103,9 +2117,11 @@ function view(kind,x,y,w,h,shakeX=0,shakeY=0,run=null,zoomBeat=0){
   center=.5;
  }
  if(zoomBeat){
-  const t=zoomBeat,k=smooth(.005,.214,t)*(1-smooth(.482,STORM_INTRO,t));
-  zoom*=1+.143*k;
-  mid+=(run?.081:.039)*k*zoom;
+  const t=zoomBeat,release=smooth(STORM_INTRO-.193,STORM_INTRO,t);
+  const k=smooth(.005,.21,t)*(1-release);
+  const pulse=STORM_STROKES.reduce((a,j)=>a+1-smooth(.0,.113,abs(t-j*step)),0);
+  zoom*=1+(.114+.012*pulse+.043*smooth(.993,1.232,t))*k;
+  mid+=(run?.099:right?.039:.085)*k*zoom;
  }
  cx+=shakeX;mid+=shakeY;
  let cy=mid+zoom*(center-.5),f=zoom*d/span;
@@ -3044,8 +3060,8 @@ void main(){
     float dist=20.;
     for(int i=0;i<32;i++){if(i>=tongues)break;dist=min(dist,abs(xy.x-embers[i]));}
     float grain=.86+.14*sin(144.*xy.y+5.3*xy.x+ritual.y*2.);
-    float light=exp(-5.1*dist-3.04*abs(dy))+.36*exp(-1.81*dist-2.55*abs(dy));
-    muted+=table*ritual.w*grain*(vec3(.94,.238,.023)*light+vec3(1.,.69,.215)*exp(-31.*dist-6.5*abs(dy)));
+    float light=exp(-4.78*dist-2.96*abs(dy))+.44*exp(-1.951*dist-2.27*abs(dy));
+    muted+=table*ritual.w*grain*(vec3(1.155,.36,.039)*light+vec3(1.,.69,.215)*exp(-31.*dist-6.5*abs(dy)));
    }
   }
   col=mix(col,muted,ritual.x);
@@ -3447,7 +3463,8 @@ class Stage{
    crumb:new Mesh().orb([0,0,0],1,16,10,(p)=>p.map(x=>Math.sign(x)*abs(x)**.42)),
   }))this.assets[key]=upload(gl,m);
   this.foam=new Map();this.swipes=[[],[]];this.fxm=interleave(gl,new Float32Array(0),[3,4]);
-  this.initFrost();this.tempest=shader(gl,bgVS,stormFS);this.trace=[];this.performanceScale=1;this.age=0;
+  this.initFrost();this.tempest=shader(gl,bgVS,stormFS);this.stormEdge=shader(gl,fxVS,stormEdgeFS);
+  this.ribbon=[];this.trace=[];this.performanceScale=1;this.age=0;
   gl.depthFunc(gl.LEQUAL);gl.clearColor(.105,.061,.028,1);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);
  }
@@ -3625,10 +3642,10 @@ class Stage{
    alpha=mix(alpha,.75,blend);scale=mix(scale,.419,blend);reach=max(reach,blend);
   }
   if(this.burst){
-   const {wash,push}=this.burst;
-   x=mix(x,3.41-3.77*push,wash);y=mix(y,.21-.6*push,wash);z=mix(z,1.41-.35*push,wash);
-   theta=mix(theta,2.02+1.87*push,wash);pitch=mix(pitch,-.38+.42*push,wash);roll=mix(roll,.77,wash);
-   scale=mix(scale,.471,wash);
+   const {wash,pose}=this.burst,st=this.strokeHand(pose,true);
+   x=mix(x,st.pos[0],wash);y=mix(y,st.pos[1],wash);z=mix(z,st.pos[2],wash);
+   theta=mix(theta,st.yaw,wash);pitch=mix(pitch,st.pitch,wash);
+   roll=mix(roll,st.roll,wash);scale=mix(scale,.471,wash);
   }
   let h=rig([x,y,z],scale,EYE);
   let blade=h.child([0,0,0],3.615,compose(rotZ(theta),rotY(pitch),rotX(roll)));
@@ -3775,7 +3792,7 @@ class Stage{
   // Hold the ambient animation and particles with the plated action. The
   // flare and wind-up have separate clocks and keep their own exposures.
   const st=g.storm;
-  this.time=t-(st?min(.61,max(0,st.age-.21))*(1-smooth(.82,1.51,st.age)):0);
+  this.time=t-(st?min(STORM_INTRO-.171,max(0,st.age-.171))*(1-smooth(STORM_INTRO+.036,STORM_INTRO+1.18,st.age)):0);
   gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
   for(let v of vs){
@@ -3790,8 +3807,9 @@ class Stage{
     // Recoil lifts the cook clear of the rear edge of the short board. Keep
     // the middle crescents readable from the moment the fan opens.
     const {age,wash}=this.burst,h=this.hero;
-    const recoil=wash*smooth(.451,.973,age);
+    const recoil=wash*smooth(STORM_INTRO-.281,STORM_INTRO+.216,age);
     this.hero=rig([h.pos[0]*(1-wash),h.pos[1]+2.29*recoil,h.pos[2]+.098*recoil],h.scale*(1-.122*recoil),h.rot);
+    this.burstBody();
    }
    if(v.right)this.wrist();if(v.menu&&this.menuIce)this.aimGun(true);this.drawSet();this.beginLit();
    if(v.right)this.drawWrist();else this.mannequin();
@@ -3896,6 +3914,7 @@ Object.assign(Stage.prototype,{
   let z=scale*(1.163+bob+lift*.049-.137*push)+.41*surprise;
   this.wind=clamp(g.chefVX*.21-.62*push-.42*surprise,-1,1);
   this.hero=rig([x,y,z],scale,compose(rotZ(clamp((p.x-x)*.05,-.241,.241)),rotX(-.07+.217*push-.126*surprise+.026*sin(t*3.5)),rotY(.046*this.wind+.019*sin(t*2.56)-.114*surprise)));
+  if(this.burst)this.burstBody();
   this.ice=ct?smooth(.927,2.084,a):0;
   this.aimGun(false);
  },
@@ -3904,6 +3923,12 @@ Object.assign(Stage.prototype,{
   let e=g.counter?smooth(0,.844,a):0;
   let sc=menu?.99:mix(1.187+1.308*g.goal/RUN_LENGTH,1.08,e);
   let pos=menu?[1.65,-1.63,.015]:[mix(3.14+.072*g.goal,2.59,e),mix(g.goal+1.59,.56,e),.012];
+  // Make space on the run-up by sliding the ice cannon along its rail.
+  // It returns before the survivor enters the final approach.
+  if(!menu&&this.burst){
+   const track=smooth(.126,1.216,this.burst.age)*this.burst.wash*(1-smooth(3.6,13.6,g.goal));
+   pos[0]+=.995*track;pos[1]+=3.949*track;
+  }
   this.turret=rig(pos,sc);
   const pivot=this.turret.at([0,0,1.024]),target=[p.x,p.y,p.h*.51];
   const [dx,dy,dz]=vsub(target,pivot);
@@ -4245,17 +4270,37 @@ Object.assign(Stage.prototype,{
  }
 });
 
-/* 万刃齐发. Wind positions are sampled from the passing cutting edge.
-   The only screen-space effects are the initial glint and the warm vignette. */
+/* 万刃齐发. During the freeze the cook cuts four arcs through the air.
+   Every damaging crescent uses the actual swept cutting edge. */
+function stormStroke(s,t){
+ const dt=t-STORM_INTRO;
+ let swing=0,arc=0,drive=0,accent=0;
+ if(dt<-.18){
+  for(let i=0;i<STORM_STROKES.length;i++){
+   const k=t-STORM_STROKES[i]*step,sign=i%2?-1:1;
+   const u=smooth(-.109,.107,k),rise=sin(PI*u);
+   swing+=sign*u;arc+=rise;drive+=sign*rise;
+   accent=max(accent,smooth(-.06,.026,k)*(1-smooth(.026,.141,k)));
+  }
+ }
+ // The final backswing carries through into the stroke that launches the row.
+ let release=t-s.opens;
+ if(s.blades.length&&s.index+1<s.beats&&t>s.ends-.11)release=t-s.ends-STORM_GAP;
+ const slam=smooth(-.163,.042,release)*(1-smooth(.141,.467,release));
+ const coil=smooth(.953,1.196,t)*(1-smooth(-.16,-.027,dt));
+ const burst=sin(PI*slam);
+ return {swing,arc,drive,accent,slam,coil,burst};
+}
 function stormFrame(g,reduced){
  const s=g.storm,t=s.age,dt=t-STORM_INTRO;
  const end=g.done?g.endAge:s.index===s.beats-1&&s.landed?t-s.ends:0;
  const wash=smooth(0,.18,t)*(1-smooth(.028,STORM_OUT,end));
- const age=t-s.opens;
- const push=smooth(-.118,.064,age)*(1-smooth(.127,.412,age));
- const lift=wash*(1-push),focus=smooth(.042,.224,t)*(1-smooth(.31,.697,t));
- const glint=smooth(.147,.232,t)*(1-smooth(.248,.524,t));
- const blades=smooth(.055,.32,t)*(1-smooth(-.118,.051,dt));
+ const age=t-s.opens,pose=stormStroke(s,t),push=pose.slam;
+ const lift=wash*(1-push),focus=smooth(.042,.224,t)*(1-smooth(-.3,.033,dt));
+ // Keep the moving highlights local to the blade. The strongest one is the release.
+ const glint=max(.57*smooth(.061,.17,t)*(1-smooth(.172,.321,t)),pose.accent*.48,
+    smooth(-.251,-.116,dt)*(1-smooth(-.111,.111,dt)));
+ const blades=smooth(.048,.356,t)*(1-smooth(-.112,.06,dt));
  const front=s.front;
  const open=smooth(0,.205,age);
  const shine=s.blades.length?smooth(0,.087,age)*(1-smooth(.005,.123,t-s.ends)):0;
@@ -4269,8 +4314,71 @@ function stormFrame(g,reduced){
    glow=max(glow,1-smooth(.48,2.48,hypot(g.p.x-x,g.p.y-front)));
   }
  }
- return {age:t,dt,lift,push,wash,glint,focus,blades,reduced,tips,shine,glow:glow*shine};
+ return {age:t,dt,lift,push,wash,glint,focus,blades,reduced,tips,shine,pose,glow:glow*shine};
 }
+// The tip is the contact point. Above it the leading rib bends back and
+// the swept surface widens into a hooked crest. The wake remains behind it.
+function crescentShape(g,B,j){
+ const s=g.storm,l=s.blades[j],x=B.tips[j],y=s.front,t=B.age;
+ // A row leans with the travelling wind. Neighboring tips stay in order.
+ const dir=s.index%2?Math.sign(l.slope):Math.sign(x)||1;
+ const curl=s.index%2?1.015+.101*cos(2.5*j):.24+.78*smooth(0,4.4,abs(x));
+ const k=1+.033*max(0,y-1),seed=j*7.259+s.index*3.41;
+ const lift=.982+.047*sin(3.41*t+seed)+.046*cos(.7*seed);
+ const h=(g.dash?4.05:mix(3.61,2.04,smooth(2.58,4.89,y)))*k*lift;
+ const flare=.81+.29*smooth(.012,.323,t-s.opens);
+ const point=(z,trail=0,off=0)=>{
+  const bend=k*(1.62*z*z*z+.25*z*z-.056*z);
+  const arc=dir*flare*curl*(.904*z*z*z-.18*sin(PI*z));
+  return [x+k*(arc+off)+l.slope*bend*.58,y+bend+k*trail,.018+z*h];
+ };
+ return {k,dir,h,seed,point};
+}
+// Signed transverse coordinate, height, phase and layer travel with the
+// mesh. The bright cutting rib is stable, the vortices flow along its back.
+const stormEdgeFS=header+lightGL+String.raw`
+in vec4 C;
+uniform vec2 motion;
+out vec4 color;
+void main(){
+ float x=C.x,z=C.y,id=C.z,t=motion.x;
+ float foot=1.-smoothstep(.01,.28,z);
+ float taper=(1.-smoothstep(.953,1.,z))*(.69+.31*smoothstep(.0,.04,z));
+ float wave=id+z*15.2-t*12.8;
+ float curl=.55*sin(wave*.617)+.29*sin(1.143*wave+id)+.13*sin(2.06*wave-.71*id);
+ float skew=sin(10.3*z-9.*t+id)*.073;
+ float shape=abs(x+.046*curl);
+ float lum=exp(-3.91*shape);
+ float ridge=.94+.06*sin(52.*z-t*21.+id);
+ float streak=abs(x-.39-skew-.061*curl);
+ float split=abs(x+.46-.055*curl+.54*skew);
+ float edge=lineAA(streak,.034)+lineAA(split,.019);
+ float fire=sin(23.*x+2.67*curl+6.*z+id-11.*t)*.5+.5;
+ float thread=pow(fire,7.)*(.26+.28*curl+.13*sin(6.*z+id+t*11.));
+ vec3 ember=vec3(1.,.065,.005),honey=vec3(1.,.565,.029),ivory=vec3(1.,.986,.846);
+ float a=0.;
+ vec3 col;
+ if(C.w<.5){
+  float inner=1.-smoothstep(.107,.476,shape);
+  float rib=lineAA(x+.021*curl,.118+.039*foot);
+  float fringe=1.-smoothstep(.41+.097*curl,.98,abs(x));
+  float tint=sat(lum*1.134+.416*inner+.81*edge+.26*thread);
+  col=mix(ember,honey,tint);
+  col=mix(col,ivory,sat(rib+.179*inner+.349*edge));
+  col+=vec3(.043,.023,.019)*(ridge+thread);
+  a=fringe*(.341+.641*lum+.481*inner+thread*.51)+.492*edge;
+ }else{
+  float u=x+.039*curl;
+  float flute=abs(sin(12.51*u+curl*.94-10.41*t+id+4.87*z));
+  float line=pow(flute,12.)*smoothstep(.0,.31,u);
+  float w=(1.-smoothstep(.04,.951+.067*curl,u));
+  a=w*(.697+.20*curl+.148*sin(24.*u-t*14.+id)+.31*thread+.279*line);
+  col=mix(ember,honey,sat((1.-u)*.89+thread+line*.65));
+  col+=vec3(.0,.34,.31)*line;
+ }
+ color=vec4(col,sat(a)*motion.y*taper);
+}
+`;
 const stormFS=header+lightGL+String.raw`
 in vec2 uv;
 out vec4 color;
@@ -4300,28 +4408,64 @@ void main(){
  col+=ember*(rim*.122)*k;
  vec2 b=(uv-flare.xy)*aspect;
  float lum=flare.z;
+ // Only the release lights the entire scene. Each preceding glint stays on
+ // the travelling bevel, even with high dynamic range displays.
+ float release=smoothstep(1.186,1.372,t)*(1.-smoothstep(1.409,1.552,t));
  if(lum>.0001){
   float hot=exp(-26.*length(b)),haze=exp(-4.74*length(b));
   float horiz=exp(-256.*abs(b.y+b.x*.023))/(1.+4.4*abs(b.x));
   float spike=exp(-324.*abs(b.x-.33*b.y)-9.*abs(b.y));
   float line=exp(-231.*abs(b.x+b.y*.66)-13.*abs(b.y));
   float circle=exp(-196.*abs(length(b)-.106));
-  col+=lum*(vec3(1.,.979,.79)*(hot*2.73+spike+line+horiz*1.75)+gold*(.791*haze+circle*.251)+vec3(.314,.254,.14)*speed);
+  col+=lum*(vec3(1.,.979,.79)*(hot*2.73+spike+line+horiz*1.75)+gold*(.791*haze+circle*.251)+vec3(.274,.223,.13)*speed*release);
  }
  color=vec4(col,sat(shade));
 }
 `;
 Object.assign(Stage.prototype,{
+ // Roll the whole plush body against the moving cleaver, then recoil as
+ // the fan takes off. Keep the eyes readable from both seats.
+ burstBody(){
+  const h=this.hero,B=this.burst;
+  const {swing,drive,arc,slam,coil}=B.pose;
+  const roll=(swing-.25*arc-.1*drive)*.206-.141*coil+.109*slam;
+  const turn=.255*swing+.053*drive-.149*coil-.183*slam;
+  const bend=.074*arc-.089*coil;
+  const pos=h.at([-.134*swing+.061*coil,.068*coil-.035*arc,.026*coil-.052*arc]);
+  this.hero=rig(pos,h.scale,compose(h.rot,rotZ(turn),rotX(bend),rotY(roll)));
+ },
+ // Evaluate the same weighted hand path for both the live prop and its
+ // bevel trail. The trail can be reconstructed on either side of a pause.
+ strokeHand(p,right){
+  const {swing:u,arc,drive,slam,coil,burst}=p;
+  if(right){
+   const pos=[3.41-2.87*u-3.77*slam+.21*coil-.69*arc,
+          .21+.87*u-.6*slam+.735*drive-.27*burst,
+          1.41-.42*u-.35*slam+.19*coil+.34*arc];
+   const yaw=2.02+2.29*u+1.87*slam-.59*coil;
+   const pitch=-.38+.38*u+.42*slam-.157*coil+.21*drive,roll=.77+.382*drive-.481*burst;
+   return {pos,yaw,pitch,roll,rot:compose(rotZ(yaw),rotY(pitch),rotX(roll))};
+  }
+  const h=this.hero;
+  const pos=h.at([1.102-1.888*u-1.747*slam+.039*coil+.094*drive,
+    -.741-.548*u-.914*arc-.972*slam-.536*burst+.124*coil,
+    .045-.433*u-.256*arc-.442*slam-.031*coil+.188*drive-.101*burst]);
+  const angle=-1.209-2.291*u-2.393*slam+.279*coil;
+  const rot=compose(h.rot,rotZ(-.194+.293*arc-.282*slam+.271*drive),
+      rotY(angle),rotX(.141+.421*drive+.392*slam));
+  return {pos,rot};
+ },
  burstPose(fist,paw,blade,blink){
-  const {wash,push,age}=this.burst,h=this.hero;
-  const arm=[1.091-1.62*push,-.692-1.11*push,.048-.41*push];
-  const hand=lerp3(fist.pos,h.at(arm),wash);
-  fist=rig(hand,fist.scale);
-  paw=rig(lerp3(paw.pos,h.at([-1.049-.24*wash,-.453,-.42+.39*push]),wash),paw.scale);
-  const a=mix(-1.019,-1.266-2.18*push,wash);
-  const rot=compose(h.rot,rotZ(-.184-.216*push),rotY(a),rotX(.125+.33*push));
-  blade=rig(hand,blade.scale,rot);
-  blink=mix(blink,1.02-.34*push+.014*sin(age*4),wash);
+  const {wash,pose,age}=this.burst,h=this.hero;
+  const {swing,drive,arc,slam,coil}=pose;
+  const a=this.strokeHand(pose,false);
+  fist=rig(lerp3(fist.pos,a.pos,wash),fist.scale);
+  const other=h.at([-1.095-.184*swing-.178*slam,-.477+.226*drive-.201*coil,
+     -.466+.432*swing+.061*arc+.19*coil+.419*slam]);
+  paw=rig(lerp3(paw.pos,other,wash),paw.scale);
+  const rot=wash>.999?a.rot:compose(h.rot,rotZ(-.14-.054*wash),rotY(mix(-1.021,-1.209,wash)),rotX(.141));
+  blade=rig(fist.pos,blade.scale*(1+.064*wash),rot);
+  blink=mix(blink,1.021-.346*slam-.196*arc-.18*coil+.018*sin(age*4),wash);
   return {fist,paw,blade,blink};
  },
  stormVolley(from,right){
@@ -4348,16 +4492,17 @@ Object.assign(Stage.prototype,{
    // Leave room around the knife in the raised paw at the end of the run.
    const space=this.g.dash&&side>0?.148*(1-f):0;
    const px=.5+side*span*(.366+.617*f+space)/aspect;
-   const py=clamp(vy-.215*scale,.163,.46)+.166*f*f*scale+hover;
+   const ready=smooth(.0,1.,t/STORM_INTRO);
+   const py=clamp(vy-(.215+.036*ready)*scale,.163,.46)+.166*f*f*scale+hover;
    const x=mix(hz,px,appear)+dir*.031*launch;
    const y=mix(vy,py,appear);
    const plane=z0*(1+.05*f+.059*side*dir);
    // Only the travelling crescents enter the play area.
    const arc=u=>screenAtDepth(v,mix(x,hz,u*.36),mix(y,vy,u*.26),plane*(1+.083*u));
    const center=arc(launch),tail=arc(max(0,launch-.221));
-   const size=plane/v.f*scale*(.087-.012*f)*appear;
+   const size=plane/v.f*scale*(.097-.011*f)*appear*(1+.107*B.pose.arc);
    const tilt=(side<0?-PI:0)-side*(1.31-.958*f)+dir*launch*2.836;
-   const spin=.20*side+sin(t*1.82+i)*.073+launch*3.67;
+   const spin=.20*side+sin(t*1.82+i)*.073+launch*3.67+dir*.384*B.pose.drive;
    const rot=compose(rotX(-Math.asin(v.s)),rotY(tilt),rotX(spin));
    const handle=vsub(center,vmul(transform(rot,[1.061,0,-.2]),size));
    const r=rig(handle,size,rot);
@@ -4365,6 +4510,41 @@ Object.assign(Stage.prototype,{
    this.obj('knife',r,1,brightness);
    this.flyers.push({r,tail,launch,k:brightness});
   }
+ },
+ windMesh(shapes){
+  const B=this.burst,gl=this.gl,u=this.stormEdge,S=this.ribbon;
+  const n=this.quality===0?15:23;
+  S.length=0;
+  for(const {dir,point,seed} of shapes){
+   const vert=(p,x,z,layer)=>S.push(...p,x,z,seed,layer);
+   const strip=(P,Q,u,v,x0,x1,a,b,layer)=>{
+    vert(P,x0,a,layer);vert(Q,x1,a,layer);vert(u,x0,b,layer);
+    vert(u,x0,b,layer);vert(Q,x1,a,layer);vert(v,x1,b,layer);
+   };
+   const part=z=>{
+    const width=Math.pow(max(0,sin(PI*(.046+.954*z))),.67);
+    const f=dir*.571*width*(.739+.261*smooth(.04,.43,z));
+    const tip=point(z);
+    const lean=dir*.791*width;
+    return [tip,point(z,2.48*width,lean*.813),point(z,1.75*width,-lean*.54),
+            point(z,.17*width,-f),point(z,.33*width,f)];
+   };
+   let A=part(0);
+   for(let i=1;i<=n;i++){
+    const a=(i-1)/n,b=i/n,D=part(b);
+    strip(A[0],A[1],D[0],D[1],0,1,a,b,1);
+    strip(A[0],A[2],D[0],D[2],0,1,a,b,1);
+    strip(A[3],A[0],D[3],D[0],-1,0,a,b,0);
+    strip(A[0],A[4],D[0],D[4],0,1,a,b,0);
+    A=D;
+   }
+  }
+  this.setupProgram(u);
+  gl.uniform2f(u.motion,B.age*(this.reduced?.43:1),B.shine);
+  gl.bindVertexArray(this.fxm.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.fxm.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(S),gl.DYNAMIC_DRAW);
+  gl.enable(gl.BLEND);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,S.length/7);
+  gl.depthMask(true);gl.disable(gl.BLEND);
  },
  stormSparks(from,tip){
   const gl=this.gl,v=this.v,B=this.burst,g=this.g,s=g.storm,T=this.trace;
@@ -4401,55 +4581,69 @@ Object.assign(Stage.prototype,{
   const h=this.blade,base=h.at([.648,-.047,-.569]);
   beam(base,tip,.02*h.scale,wash);
   star(tip,h.scale*(.096+.258*glint),wash,ivory);
-  const {shine,tips}=B;
-  const carmine=[1,.063,.009],apricot=[1,.392,.041],white=[1,.993,.887];
-  // The toe of a crescent follows frontDepth and edgeX exactly. Only its
-  // translucent afterimage curves back toward the chef.
-  if(shine>.001)for(let j=0;j<s.blades.length;j++){
-   const l=s.blades[j],x=tips[j],y=s.front;
-   const dir=(j%2===0?1:-1)*(s.index%2?1:-1);
-   const k=1+.026*max(0,y-1),J=.05*sin(t*11.71+j*7.228);
-   const h=(g.dash?2.08:mix(1.86,.88,smooth(2.62,4.85,y)))*k*(1+J);
-   const c=.92-.61*smooth(.0,.285,t-s.opens);
-   const dispersal=dir*(.173+.165*c);
-   const point=(z,trail=0,off=0)=>{
-    const bend=k*(.891*z*z-.12*z);
-    return [x+k*(dispersal*z*(1.89*z-.974)+off)+l.slope*bend,
-     y+bend+k*trail,.018+z*h];
+  // Rebuild a fan of nested ribbons from the last 140 ms of the 3D blade's
+  // edge. Sample rig time, not frames, for the same swing at 30 and 120 Hz.
+  if((t>.185&&t<STORM_INTRO+.36)||B.pose.burst>.025){
+   const firstPerson=v.right&&!g.dash;
+   const n=this.quality===0?10:17;
+   const atTime=time=>{
+    let a=this.strokeHand(stormStroke(s,time),firstPerson);
+    return rig(a.pos,h.scale,a.rot);
    };
-   const n=this.quality===0?10:16;
-   const arc=(r)=>Math.pow(max(0,sin(PI*(.116+.884*r))),.61);
-   for(let i=0;i<n;i++){
-    const a=i/n,b=(i+1)/n,u=arc(a),z=arc(b),alpha=u*shine;
-    const A=point(a),C=point(b);
-    const trail=(d,side,bright,color,fade)=>{
-     quad(A,C,point(b,d*z,side*z*dir),point(a,d*u,side*u*dir),
-      [...color,alpha*bright],[...carmine,alpha*fade]);
-    };
-    trail(1.61,.358,.726,ember,0);
-    trail(.87,-.16,.739,apricot,0);
-    trail(.49,.25,.915,gold,.026);
-    line(A,C,.131*u*k,carmine,.47*alpha);
-    line(A,C,.075*u*k,apricot,.834*alpha);
-    line(A,C,.046*u*k,[1,.874,.314],.987*alpha);
-    line(A,C,.024*u*k,white,shine);
-    line(point(a,.21,-.091*u*dir),point(b,.21,-.091*z*dir),.014*k*u,ivory,.792*alpha);
-    line(point(a,.44,u*dir*.254),point(b,.44,z*dir*.254),.01*k*u,gold,.884*alpha);
+   const old=tau=>atTime(t-(B.reduced?.076:.142)*tau);
+   const edge=(blade,u)=>blade.at([.61+1.22*u,-.077,-.569+.022*u]);
+   const limit=B.reduced?.46:.91;
+   let A=h;
+   for(let i=1;i<=n;i++){
+    const q=i/n,D=old(q),a=edge(A,1),b=edge(D,1);
+    const dist=hypot(...vsub(a,b))/h.scale;
+    const power=limit*wash*(1-q*q)*smooth(.002,.19,dist*n/16);
+    if(power>.009){
+     for(const [u,w,c,d,alpha,fall] of [
+      [.02,.54,ember,gold,.05,.42],[.54,.895,gold,[1,.86,.28],.41,.75],
+      [.895,1,ivory,[1,.87,.57],.94,.84],[1,1.159,gold,ember,.65,.01]
+     ]){
+      quad(edge(A,u),edge(D,u),edge(D,w),edge(A,w),[...c,alpha*power],[...d,fall*power]);
+     }
+     line(a,b,.021*h.scale,ivory,power);
+     for(let l of [.37,.68,1.086,1.179]){
+      const u=l+.03*sin(4*q+6*l);
+      line(edge(A,u),edge(D,u),.009*h.scale,ivory,.72*power,.91,.84);
+     }
+     if(i%3===0){
+      const tail=vadd(b,vmul(vsub(b,a),.9+q));
+      line(edge(A,1.09),tail,.023*h.scale,ivory,power,.021,0);
+     }
+    }
+    A=D;
    }
-   const toe=point(.003);
-   const strength=shine*(.82+.15*sin(t*17.82+j*11.39));
-   star(toe,.155*k,strength,ivory);
-   line(toe,point(.021,.413,.006),.067*k,gold,strength,.117,.087);
-   for(let i=0;i<(this.reduced?3:9);i++){
-    const u=(rnd()+t*(1.62+rnd()))%1;
-    const P=point(rnd()*.776,u*1.37,U2(rnd)*(.061+.283*u));
-    line(P,vadd(P,[.016*k,.17*k,.047*k]),(.009+.009*rnd())*k,ivory,shine*(1-u),.18,.03);
-   }
-   const hit=t-l.hitAt;
-   if(l.cut&&hit<.249)for(let i=0;i<14;i++){
-    const a=rnd()*TAU,k=.5+2*rnd(),x=cos(a)*k,y=sin(a)*k;
-    const p=[l.point[0]+hit*x,l.point[1]+hit*y,.087+hit*(1+4.82*rnd())-6.3*hit*hit];
-    line(p,vsub(p,[.057*x,.057*y,.097]),.023,ivory,1-hit/.249,.146,.097);
+  }
+  const {shine}=B;
+  if(shine>.001){
+   const shapes=s.blades.map((_,j)=>crescentShape(g,B,j));
+   this.windMesh(shapes);
+   for(let j=0;j<shapes.length;j++){
+    const {k,dir,point,seed}=shapes[j],l=s.blades[j];
+    const toe=point(.003);
+    const strength=shine*(.853+.123*sin(t*17.82+seed));
+    star(toe,.265*k,strength,ivory);
+    line(toe,point(.021,.518,.006),.112*k,gold,strength,.073,.042);
+    line(toe,point(.036,1.39,.083*dir),.059*k,ivory,strength,.04,.062);
+    // Small, hot fragments stream back from the travelling rib; they never
+    // extend forward to mark an opening before the wind gets there.
+    for(let i=0;i<(this.reduced?4:this.quality===0?9:19);i++){
+     const u=(rnd()+t*(1.327+rnd()*1.26))%1;
+     const z=rnd()*.927,side=U2(rnd);
+     const P=point(z,u*1.88,side*(.091+.482*u));
+     const end=vadd(P,[.13*side*k,k*(.116+.424*u),(.037+.157*u)*k]);
+     line(P,end,(.009+.012*rnd())*k,i%3?ivory:gold,shine*(1-u),.094,.012);
+    }
+    const hit=t-l.hitAt;
+    if(l.cut&&hit<.285)for(let i=0;i<22;i++){
+     const a=rnd()*TAU,u=.5+3.2*rnd(),x=cos(a)*u,y=sin(a)*u;
+     const p=[l.point[0]+hit*x,l.point[1]+hit*y,.087+hit*(1+5.46*rnd())-6.3*hit*hit];
+     line(p,vsub(p,[.072*x,.072*y,.139]),.027,i%3?ivory:gold,1-hit/.285,.12,.088);
+    }
    }
   }
   let n=this.reduced?12:t<STORM_INTRO?68:26,sc=(v.d+from[1]*v.c-from[2]*v.s)/v.f;
@@ -4554,11 +4748,19 @@ class Foley {
    // Layer the game's own cleaver, air, and slicing recordings. Only short
    // accents share a cue, so pause/resume cannot schedule a future sweep.
    case 'storm':
-    this.play('ready',.59,.79,0,.20,.27);this.play('air2',.69,.73,0,.24,.34);
-    this.play('clang',.88,.78,.207,.16,.57);this.play('thunk',.56,.57,.215,0,.32);break;
+    this.play('ready',.48,.73,0,.19,.245);this.play('air2',.43,.72,0,.24,.232);
+    this.play('clang',.65,.68,.104,.16,.556);break;
+   case 'flourish':{
+    const dir=item%2?1:-1,k=.85+item*.104;
+    this.play(item%2?'air2':'air',k,1.049+item*.077,0,dir*.53,.269);
+    this.play('spin',.26+.085*item,1.334+.096*item,.013,dir*.36,.277);
+    if(item===3)this.play('clang',.73,1.119,.074,.39,.5);
+    break;
+   }
    case 'surge':
-    this.play('wind',1.14,.87+.053*item.index,0,0,.776);
-    this.play('spin',.52,1.33,.028,0,.497);break;
+    this.play('thunk3',.77,.619,0,0,.349);
+    this.play('wind',1.22,.72+.042*item.index,0,0,.837);
+    this.play('spin',.65,1.15,.017,0,.618);break;
    case 'passed':
     this.play('gust',.62,1.081,0,0,.482);break;
    case 'slice':{
@@ -5223,9 +5425,13 @@ function handEnd(e,cancel=false){
   let a=moving;
   if(!cancel&&(e.clientX!==a.px||e.clientY!==a.py))handMove(e);
   const shortTap=!cancel&&a.travel<max(3,a.v.scale*.003)&&performance.now()-a.t<245;
-  if(shortTap&&!a.actor){
-   let [x,y]=game.dash?[aimPoint(a.v,e.clientX,e.clientY)[0],0]:a.v.world(e.clientX,e.clientY);
-   if(Math.abs(x)<game.w+.45&&Math.abs(y)<HALF_DEPTH+.45){game.drag(x,y);tapPath=game.target}
+  if(shortTap){
+   const [x,y]=game.dash?[aimPoint(a.v,e.clientX,e.clientY)[0],0]:a.v.world(e.clientX,e.clientY);
+   const p=game.p,dx=x-p.x;
+   // During a barrage the next step can be as short as half the body width.
+   // Keep the centre for grabbing, but let a deliberate edge tap step there.
+   const edgeTap=game.storm&&abs(dx)>.73*(dx>0?p.b.r:-p.b.l);
+   if((!a.actor||edgeTap)&&abs(x)<game.w+.45&&abs(y)<HALF_DEPTH+.45){game.drag(x,y);tapPath=game.target}
    else game.release();
   }else{
    // Preserve an actual flick completed between two simulation ticks, with
@@ -5233,10 +5439,16 @@ function handEnd(e,cancel=false){
    if(!cancel&&phase==='play'&&!panel&&(!game.storm||game.storm.blades.length>0)&&a.lastSample===game.inputTime&&a.travel>=3&&game.target){
      const p=game.p,dx=game.target[0]-p.x,dy=game.target[1]-p.y;
      const amount=min(1,.22/max(.001,hypot(dx,dy)));
-     [p.x,p.y]=game.clampTo(p.x+dx*amount,p.y+dy*amount);
-     linkGame?.place?.(p.x,p.y)
+     if(game.storm){
+      // Resolve even the shortest flick through the normal swept collision
+      // step so an input between animation frames cannot jump over a blade.
+      game.drag(p.x+dx*amount,p.y+dy*amount,true);tapPath=game.target;
+     }else{
+      [p.x,p.y]=game.clampTo(p.x+dx*amount,p.y+dy*amount);
+      linkGame?.place?.(p.x,p.y)
+     }
    }
-   game.release();tapPath=null
+   if(!tapPath)game.release()
   }
 
   moving=null;
