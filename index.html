@@ -350,7 +350,41 @@ button:disabled{opacity:.51;filter:saturate(.2);cursor:default}
 }
 .cardPaper{position:relative;width:calc(68*var(--tile));aspect-ratio:4/5;background:#311c12;border-radius:calc(2.8*var(--tile));overflow:hidden;align-self:center}
 .shareImage{display:block;width:100%;height:100%;object-fit:contain}
-.shareImage,.posterLink{-webkit-touch-callout:default;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+body.viewingCard{touch-action:auto}
+.shareImage,.posterLink,.cardAddress,.cardDownload{-webkit-touch-callout:default;user-select:text;-webkit-user-select:text;touch-action:auto}
+.shareImage{-webkit-user-drag:auto;cursor:zoom-in}
+.cardDownload,.photoRow a{text-decoration:none;white-space:nowrap;cursor:pointer;line-height:1}
+.cardDownload:focus-visible,.photoRow a:focus-visible{outline:3px solid #fff;outline-offset:4px;box-shadow:0 0 0 6px #50351d}
+.cardDownload:active{transform:translateY(.21vh) scale(.98)}
+#modal.photoMode{background:radial-gradient(ellipse at 50% 15%,#594235,#21170f 83%);color:#fff6da}
+.photoFrame{
+ width:100%;height:100%;height:100dvh;max-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:max(11px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(17px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ gap:clamp(10px,2.4vh,24px);text-align:center
+}
+.photoFrame .shareImage{max-height:100%;min-height:0;max-width:100%;height:auto;width:min(100%,640px);flex:0 1 auto;object-fit:contain;cursor:auto}
+.photoTools{width:min(100%,440px);flex:none;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:clamp(15px,2.36vmin,21px)}
+.photoTools strong{font-size:1.26em;line-height:1.3;color:#fff2d6}
+.photoTools .cardHint{font-size:.94em;line-height:1.42;color:#f8d9b5;letter-spacing:0}
+.cardAddress{width:96%;text-align:center;font:16px/1.2 Arial,sans-serif;border:1px solid #ffd09a;border-radius:9px;background:#fff8eb;color:#452719;padding:9px}
+.photoRow{display:flex;align-items:center;justify-content:center;gap:13px;width:100%;padding-top:.52em}
+.photoRow .main,.photoRow .cardBack{--height:clamp(43px,6.65vh,61px);height:var(--height);font-size:1.05em}
+.photoRow .main{width:auto;min-width:0;letter-spacing:.02em;padding:0 1.15em}
+.photoRow .cardBack{color:#ffedd5;background:#fff1d222;white-space:nowrap}
+.photoTools .alternateSave{color:#f4d5b1;padding:.99em 1em .6em;font-size:.92em;font-weight:700;text-decoration:underline;text-underline-offset:.24em}
+@media(min-aspect-ratio:1/1){
+ .photoFrame{flex-direction:row;gap:min(4vw,65px)}
+ .photoFrame .shareImage{height:100%;width:auto;min-width:0;max-width:57vw}
+ .photoTools{width:min(38vw,455px)}
+ .photoRow{flex-wrap:wrap}
+}
+@media(min-aspect-ratio:1/1) and (max-width:740px){
+ .photoFrame{gap:2vw}
+ .photoFrame .shareImage{max-width:50vw}
+ .photoTools{width:43vw;font-size:14px}
+ .photoRow{gap:10px}
+ .photoRow .main,.photoRow .cardBack{padding-inline:.85em}
+}
 .waiting{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
 .cardTools{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:calc(2.5*var(--tile)) calc(5.1*var(--tile));gap:calc(2.3*var(--tile))}
 .cardTools .main{--height:calc(8.85*var(--tile));font-size:1.24em;flex-shrink:0}
@@ -1015,7 +1049,7 @@ function onKey(e){
 function renderDock(){
  if(!root)return;
  const atHome=ready()&&app.home(),visible=!!(atHome||ready()&&app.paused?.());
- const key=[visible,atHome,modal,playing,seating,primary?.label,activePads[0]?.label,activePads[1]?.label,innerWidth,innerHeight,room(),app.layoutKey?.()].join(':');
+ const key=[visible,atHome,!!app.noDock,modal,playing,seating,primary?.label,activePads[0]?.label,activePads[1]?.label,innerWidth,innerHeight,room(),app.layoutKey?.()].join(':');
  if(key===renderKey)return;renderKey=key;
  el('credit').hidden=!extraMark||!atHome||!!modal;
  dock.hidden=!!modal||!visible||app.noDock;
@@ -5494,6 +5528,7 @@ function paintPanel(){
  show(el,visible);show($('#pauseShade'),visible);el.textContent='';el.className='';
  $('#hud').inert=visible;$('#home').inert=visible;
  if(!visible)return;
+ if(openCard?.full){pictureView(el,openCard);return}
  const victory=panel==='result'&&victoryCard(game);
  let title=openCard?'结算海报':panel==='settings'?'游戏设置':panel==='help'?'怎么玩':panel==='result'?'结算':'暂停';
  let text=openCard?posterPanel():panel==='help'?helpPanel():panel==='settings'?settingsPanel():panel==='pause'?pausePanel():resultsPanel();
@@ -5504,8 +5539,9 @@ function paintPanel(){
   el.className='paired';el.innerHTML=sheet+sheet;
  }
  if(openCard){
+  if(openCard.src)wirePicture(el,openCard);
   const focus=$$('.sheet',el)[openCard.seat]||$('.sheet',el);
-  $('button:not(:disabled)',focus)?.focus({preventScroll:true});
+  $('button:not(:disabled),a[download]',focus)?.focus({preventScroll:true});
  }
  if(panel==='help')$('.sheet',el).classList.add('guide');
  if(panel==='settings')setText($('#renderSize'),'窗口 '+vw+' × '+vh+'　·　渲染 '+canvas.width+' × '+canvas.height);
@@ -5532,12 +5568,25 @@ function winPicture(){
   '<div class="quip"><blockquote aria-label="理想同学说">'+a+'<br>'+b+'<strong>'+c+'</strong></blockquote></div></figure>';
 }
 function cardText(g){
- const victory=victoryCard(g),kind=g.dash?'寒冰冲刺':'砧板生存';
- const variant=(g.duel?'双人对战':g.dash?'单人闯关':'单人求生')+' · '+paceText(g.pace);
- const score=g.dash?Math.floor(g.progress*100)+'%':ftime(g.clock);
- return {victory,kind,variant,score,quote:CHEF_WORDS[victory?'win':'loss'],
-  mass:remainingPercent(g)+'%',count:g.dodges+' 次',
-  heading:victory?'冻豆腐反击成功！':kind+' · '+score};
+ const dash=+!!g.dash,duel=+!!g.duel,win=+victoryCard(g);
+ return scoreCard(dash,duel,g.pace,win,dash?Math.floor(g.progress*100):Math.floor((g.clock+.00001)*10),
+  Math.round(remainingPercent(g)*10),g.dodges);
+}
+function scoreCard(dash,duel,pace,win,points,tenths,dodges){
+ const victory=!!win,kind=dash?'寒冰冲刺':'砧板生存';
+ const variant=(duel?'双人对战':dash?'单人闯关':'单人求生')+' · '+paceText(pace);
+ const score=dash?points+'%':ftime(points/10);
+ // Only the visible stats are carried in the fragment. No image, identity or game save.
+ const code=[dash,duel,pace,win].join('')+'-'+[points,tenths,dodges].join('-');
+ return {victory,kind,variant,score,quote:CHEF_WORDS[victory?'win':'loss'],code,
+  mass:tenths/10+'%',count:dodges+' 次',heading:victory?'冻豆腐反击成功！':kind+' · '+score};
+}
+function linkedCard(){
+ const m=/^#poster1-([01])([01])([012])([01])-(\d{1,8})-(\d{1,4})-(\d{1,8})$/.exec(location.hash);
+ if(!m)return null;
+ const [dash,duel,pace,win,points,tenths,dodges]=m.slice(1).map(Number);
+ if(tenths>1000||(dash&&points>100)||(win&&(!dash||points!==100)))return null;
+ return scoreCard(dash,duel,pace,win,points,tenths,dodges);
 }
 function cardLogo(){
  // Reuse the actual title paths, including the local paint servers.
@@ -5610,33 +5659,106 @@ async function drawPoster(data){
  text(PLAY_LINK,52,1301,39,'#ffffff',700,'left',688,'Arial,sans-serif');
  p.save();band(758,1054,278,278,23,'#fff');p.clip();
  p.imageSmoothingEnabled=false;p.drawImage(code,762,1058,270,270);p.restore();
- return new Promise((ok,no)=>c.toBlob(blob=>blob?ok(blob):no(new Error('海报编码失败')),'image/png'));
+ // One self-contained picture backs the preview, download and file share. A
+ // mobile download manager may read it long after the player has closed the UI.
+ for(const format of ['image/jpeg','image/png']){
+  try{
+   const src=c.toDataURL(format,.94);
+   const prefix='data:'+format+';base64,';
+   if(!src.startsWith(prefix))continue;
+   const binary=atob(src.slice(prefix.length)),len=binary.length;
+   const jpg=format==='image/jpeg';
+   if(len<1024||(jpg?(!binary.startsWith('\xff\xd8\xff')||!binary.endsWith('\xff\xd9')):
+    (!binary.startsWith('\x89PNG\r\n\x1a\n')||!binary.endsWith('IEND\xaeB\x60\x82'))))continue;
+   await new Promise((ok,no)=>{
+    const test=new Image();
+    test.onload=()=>test.naturalWidth===1080&&test.naturalHeight===1350?ok():no();
+    test.onerror=no;test.src=src;
+   });
+   const name='tofu-'+data.code+(jpg?'.jpg':'.png');
+   let file=null;
+   // An unavailable File constructor must never break image saving.
+   if(typeof File==='function'&&typeof navigator.share==='function'){
+    try{
+     const bytes=new Uint8Array(len);
+     for(let i=0;i<len;i++)bytes[i]=binary.charCodeAt(i);
+     const entry=new File([bytes],name,{type:format});
+     if(entry.size===len&&canSendFile(entry))file=entry;
+    }catch{}
+   }
+   return {src,name,file};
+  }catch{}
+ }
+ throw new Error('海报编码失败');
 }
 let openCard=null;
 function discardPoster(){
- if(openCard?.src)URL.revokeObjectURL(openCard.src);
  openCard=null;
+ document.body.classList.remove('viewingCard');
 }
 function closePoster(){
+ if(openCard?.full&&!openCard.standalone){
+  openCard.full=false;openCard.message='';paintPanel();
+  $$('.sheet',$('#modal'))[openCard.seat]?.querySelector('[data-act=savePoster]')?.focus({preventScroll:true});
+  return;
+ }
  const seat=openCard?.seat||0;
  discardPoster();paintPanel();
  $$('button[data-act="share"]',$('#modal'))[seat]?.focus({preventScroll:true});
 }
+const inAppBrowser=()=>/MicroMessenger|WeChat|QQ\/|Weibo|BytedanceWebview|;\s*wv\)/i.test(navigator.userAgent);
+const onAppleTouch=()=>/iP(hone|ad|od)/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const preferPhotoView=()=>inAppBrowser()||onAppleTouch()||!('download' in document.createElement('a'));
+function posterAlt(info){
+ return info.kind+'。理想同学说：'+info.quote.join('')+' '+info.heading+' '+PLAY_LINK;
+}
+function posterImage(a){
+ return '<img class="shareImage" alt="'+posterAlt(a.info)+'">';
+}
+function downloadLink(label){
+ return '<a class="main orange cardDownload" data-act="savePoster" download>'+icon('save')+'<span>'+label+'</span></a>';
+}
+function wirePicture(el,a){
+ document.body.classList.add('viewingCard');
+ for(const pic of $$('.shareImage',el))pic.src=a.src;
+ for(const link of $$('a.cardDownload',el)){
+  link.href=a.src;link.download=a.name;
+  link.addEventListener('click',()=>cardMessage(a,'若未下载，请长按图片保存'));
+ }
+}
 function posterPanel(){
- const a=openCard,{kind,variant,quote,heading}=a.info;
- const alt=kind+'。理想同学说：'+quote.join('')+' '+heading+' '+PLAY_LINK;
- let display=a.src?'<img class="shareImage" draggable="false" alt="'+alt+'" src="'+a.src+'">':
-  '<span class="waiting">'+(a.failed?'海报生成失败':'正在制作海报…')+'</span>';
- const send=a.file&&typeof navigator.share==='function'&&canSendFile(a.file);
- return '<div class="cardPaper">'+display+'</div><div class="cardTools'+(send?' canSend':'')+'">'+
+ const a=openCard,{kind,variant}=a.info;
+ const display=a.src?posterImage(a):'<span class="waiting">'+(a.failed?'海报生成失败':'正在制作海报…')+'</span>';
+ const saveButton=a.failed?btn('makeAgain','retry','重新生成'):
+  !a.src?btn('savePoster','save','保存海报').replace('<button','<button disabled'):
+  preferPhotoView()?btn('savePoster','save','保存海报'):downloadLink('保存海报');
+ return '<div class="cardPaper">'+display+'</div><div class="cardTools'+(a.file?' canSend':'')+'">'+
   '<div class="badge '+(a.info.victory?'frozen':'')+'">'+icon(a.info.victory?'ice':'trophy')+kind+'</div>'+
   '<h2>结算海报</h2><p>'+variant+'</p>'+
-  (send?btn('sendPoster','share','分享给朋友','teal'):'')+
-  (a.failed?btn('makeAgain','retry','重新生成'):btn('savePoster','save','保存海报').replace('<button','<button'+(a.src?'':' disabled')))+
+  (a.file?btn('sendPoster','share','分享给朋友','teal'):'')+saveButton+
   btn('copyLink','chain','复制链接','light')+
   '<a class="posterLink" href="'+PLAY_LINK+'" target="_blank" rel="noopener noreferrer">'+PLAY_LINK+'</a>'+
-  '<p class="cardHint" aria-live="polite">'+(a.message||'也可以长按图片保存')+'</p>'+
+  '<p class="cardHint" aria-live="polite">'+(a.message||'轻点看大图，长按保存')+'</p>'+
   '<button class="cardBack" data-act="backCard">'+icon('back')+'返回结算</button></div>';
+}
+function pictureView(el,a){
+ const embedded=inAppBrowser(),apple=onAppleTouch()&&a.file;
+ const backup=embedded||(!apple&&!('download' in document.createElement('a')));
+ const task=backup?btn('copyPoster','chain','复制海报链接','teal'):
+  apple?btn('sendPoster','share','系统分享','teal'):downloadLink(a.name.endsWith('.jpg')?'下载 JPG':'下载 PNG');
+ const heading=navigator.maxTouchPoints||preferPhotoView()?'长按图片保存到相册':'右键图片可另存为';
+ const guide=backup?'无法保存时，复制链接到手机浏览器打开':apple?'也可以点「系统分享」再选「存储图像」':'也可以直接下载原图';
+ el.className='photoMode';
+ el.innerHTML='<section class="photoFrame" role="dialog" aria-modal="true" aria-label="保存海报">'+
+  posterImage(a)+'<div class="photoTools"><strong>'+heading+'</strong>'+
+  '<p class="cardHint" role="status">'+(a.message||guide)+'</p>'+
+  ((backup||!a.standalone)?'<input hidden class="cardAddress" readonly aria-label="本局海报链接">':'')+
+  '<div class="photoRow">'+task+
+  (a.standalone?'<a class="cardBack" href="'+PLAY_LINK+'">去玩游戏</a>':
+   '<button class="cardBack" data-act="backCard">'+icon('back')+'返回</button>')+
+  '</div>'+(!a.standalone&&!backup?'<button class="alternateSave" data-act="copyPoster">复制海报链接</button>':'')+
+  '</div></section>';
+ wirePicture(el,a);
 }
 function canSendFile(file){
  try{return !!navigator.canShare?.({files:[file]})}catch{return false}
@@ -5648,13 +5770,30 @@ async function showPoster(el){
  const a=openCard={match:game,seat,info:cardText(game)};
  paintPanel();
  try{
-  const blob=await drawPoster(a.info);
+  const image=await drawPoster(a.info);
   if(openCard!==a)return;
-  a.src=URL.createObjectURL(blob);
-  a.name='豆腐大战理想同学-'+a.info.kind+'-'+(a.info.victory?'通关':a.info.score.replace(':','分'))+'.png';
-  if(typeof File==='function')a.file=new File([blob],a.name,{type:blob.type});
+  Object.assign(a,image);
  }catch(e){if(openCard!==a)return;a.failed=true;a.message='可以先复制试玩链接'}
  paintPanel();
+}
+// A copied round opens directly as an image. No 3D scene, score updates or
+// access to saved results are needed on the receiving browser.
+async function showLinkedCard(info){
+ const el=$('#modal'),a=openCard={info,full:true,standalone:true};
+ const bootScreen=$('#boot');
+ bootScreen.textContent='正在打开海报…';
+ try{
+  Object.assign(a,await drawPoster(info));
+  show(bootScreen,false);show(el,true);pictureView(el,a);
+  el.addEventListener('click',e=>{
+   const b=e.target.closest('button[data-act]');
+   if(b)cardAction(b.dataset.act,b);
+  });
+  document.title='本局海报 · 豆腐大战理想同学';
+ }catch{
+  bootScreen.innerHTML='<strong>图片暂时无法打开</strong><button>重试</button><a class="cardBack" href="'+PLAY_LINK+'">去玩游戏</a>';
+  $('button',bootScreen).onclick=()=>location.reload();
+ }
 }
 function cardMessage(a,s){
  if(a!==openCard)return;
@@ -5671,22 +5810,34 @@ async function copyPlayLink(a,button){
  }catch{}
  cardMessage(a,'长按上方网址即可复制');
 }
+async function copyPosterLink(a){
+ const link=PLAY_LINK+'?poster=1.5.3#poster1-'+a.info.code;
+ const success=()=>cardMessage(a,'已复制，请粘贴到手机浏览器打开');
+ try{await navigator.clipboard.writeText(link);success();return}catch{}
+ if(openCard!==a)return;
+ const field=$('.cardAddress');
+ if(!field)return;
+ field.value=link;field.hidden=false;field.focus();field.select();
+ try{
+  field.setSelectionRange(0,link.length);
+  if(document.execCommand('copy')){field.hidden=true;success();return}
+ }catch{}
+ cardMessage(a,'长按下方链接复制到手机浏览器');
+}
 async function sendPoster(a){
- if(!a.file||!canSendFile(a.file))return;
+ if(!a.file)return;
  try{await navigator.share({files:[a.file],title:'豆腐大战理想同学'})}
- catch(e){if(e.name!=='AbortError')cardMessage(a,'请保存图片后分享')}
+ catch(e){if(e.name!=='AbortError')cardMessage(a,'请长按图片保存后分享')}
 }
 function cardAction(action,el){
  if(action==='share'||action==='makeAgain'){showPoster(el);return true}
  const a=openCard;
  if(!a)return false;
  switch(action){
-  case 'savePoster':{
-   if(!a.src)return true;
-   const link=document.createElement('a');
-   link.href=a.src;link.download=a.name;document.body.appendChild(link);link.click();link.remove();
-   cardMessage(a,'如未下载，可长按图片保存');break;
-  }
+  case 'savePoster':
+   if(a.src&&!a.full){a.full=true;a.message='';paintPanel()}
+   break;
+  case 'copyPoster':copyPosterLink(a);break;
   case 'copyLink':copyPlayLink(a,el);break;
   case 'sendPoster':sendPoster(a);break;
   case 'backCard':case 'close':case 'return':case 'again':closePoster();break;
@@ -6130,6 +6281,10 @@ function failed(err){
  console.error(err);
 }
 async function boot(){
+ const photo=linkedCard();
+ // A second paste can change only the fragment, leaving the first document alive.
+ window.addEventListener('hashchange',()=>{if(photo||linkedCard())location.reload()});
+ if(photo)return showLinkedCard(photo);
  paintIcons();updateTools();
  stage=new Stage(canvas);resize();
  $('.carve b').style.width='36%';
@@ -6152,12 +6307,15 @@ async function boot(){
   if(b&&!b.disabled&&e.pointerType!=='mouse'&&e.button===0){e.preventDefault();action('storm',b)}
  });
  document.addEventListener('contextmenu',e=>{
-  if(!e.target.closest?.('.shareImage,.posterLink'))e.preventDefault();
+  if(!e.target.closest?.('.shareImage,.posterLink,.cardAddress,.cardDownload'))e.preventDefault();
  });
- document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+ document.addEventListener('touchmove',e=>{
+  if(!e.target.closest?.('.shareImage,.posterLink,.cardAddress'))e.preventDefault();
+ },{passive:false});
  document.addEventListener('click',e=>{
   let el=e.target.closest('button[data-act]');
   if(el)action(el.dataset.act,el);
+  else if(openCard&&!openCard.full&&e.target.matches?.('.shareImage'))cardAction('savePoster',e.target);
   else if(e.target===$('#modal')){
     if(openCard)closePoster();
     else if(['settings','help'].includes(panel))closePanel();
