@@ -123,6 +123,13 @@ button:disabled{opacity:.51;filter:saturate(.2);cursor:default}
 .sheet section{display:grid;gap:.33em}
 .sheet .helpblock{background:#f6e6c8;border-radius:1.03em;padding:.75em 1em;gap:.1em}
 .sheet .helpblock:nth-child(2){background:#e3f1db}
+.sheet.guide{gap:calc(1.76*var(--ui));font-size:calc(2.49*var(--ui));padding-block:calc(3.18*var(--ui))}
+.guide .helpblock{padding:.59em .89em}
+.guide .helpblock:nth-child(3){background:linear-gradient(120deg,#e0f5ff,#d4f2ef)}
+.guide .helpblock:nth-child(3) h3{color:#064868}
+.guide .helpblock:nth-child(3) b{color:#006492}
+.guide .helpblock p{line-height:1.53}
+.inStorm .time i{color:#83f7ff}
 .sheet .helpblock p{margin-left:2.1em}
 .sheet .helpblock h3{color:#4c2c19}
 .sheet .helpblock em{font-style:normal;color:#a23811;font-weight:900}
@@ -176,6 +183,7 @@ button:disabled{opacity:.51;filter:saturate(.2);cursor:default}
  .record{font-size:min(3.61vw,2.33vh);top:calc(100% + 2.5vh)}
  #park{left:0;right:0;text-align:center;font-size:min(2.91vw,1.88vh)}
  .sheet{font-size:min(3.63vw,2.94vh);padding:4.7vw;gap:3.7vw}
+ .sheet.guide{font-size:min(3.21vw,2.42vh);gap:min(2.74vw,1.5vh);padding:3.6vw}
  .sheet .close{width:8.1vw;top:3.4vw;right:3.4vw}
  .sheet .main{--height:min(13.1vw,8.68vh)}
 }
@@ -254,6 +262,54 @@ button:disabled{opacity:.51;filter:saturate(.2);cursor:default}
 .boost.ready,.boost.up{background:linear-gradient(160deg,#08736bf8,#064345fc);border-color:#9affed;color:white;box-shadow:inset 0 0 .45em #00fae73d,0 0 .47em #58ede070}
 .boost.ready small,.boost.up small{color:#befff1}
 .boost.ready:after,.boost.up:after{background:#93ffdf}
+/* One independent, thumb-sized cast button. The playfield below remains available to all three fingers. */
+.cast{position:absolute;top:max(var(--pad),env(safe-area-inset-top));left:calc(50% + var(--u)*10);translate:-50% 0;display:flex;align-items:center;justify-content:center;gap:.19em;padding:0 .6em;font-size:calc(2.81*var(--u));height:max(39px,var(--bar));min-width:8.21em;border-radius:1.03em;color:#fffce5;border:solid max(1.5px,.092em) #fff3a5;background:radial-gradient(ellipse at 50% -14%,#ffbc59 0%,transparent 67%),linear-gradient(#ff6728,#d71f0b 89%);box-shadow:inset 0 0 0 .094em #ff9641,0 .14em 0 #81210b,0 .17em .7em #51110585,0 0 .9em #ff7c2142;text-shadow:0 .062em #991905;overflow:hidden}
+.cast:before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,#fff9bd31 0 14%,transparent 14% 77%,#fff28b1a 77% 82%,transparent 82%);pointer-events:none}
+.cast i{height:1.85em;width:1.72em;filter:drop-shadow(.04em .085em #a72e0f)}
+.cast small{font:900 .84em/1.24 Arial,sans-serif;border-radius:1em;background:#7813049c;color:#ffeba4;padding:.081em .327em;margin-left:.16em}
+.cast.armed{background:#8d340d;opacity:1;filter:none}
+.cast.spent{background:#351e14d9;border-color:#c1aa83aa;color:#f7e9cb;box-shadow:none;opacity:.89;filter:none;text-shadow:none}
+.cast.spent i{opacity:.7;filter:grayscale(.78)}
+.cast.spent small{background:#0003;color:inherit}
+.slim.cook .boost{position:absolute;top:calc(100% + var(--g));left:0;height:calc(var(--bar)*.89)}
+.slim.cook .subtext{display:none}
+.slim .cast{left:50%;font-size:calc(2.42*var(--u));padding:0 .36em;min-width:7.84em}
+.slim .time i{display:none}
+.slim .time{padding:0 .38em}
+.slim .time strong{font-size:1.35em}
+.narrowHUD .time i{display:none}
+.narrowHUD .time{padding-inline:.38em}
+.pocket .cast{left:auto;right:var(--pad);translate:none;top:calc(max(var(--pad),env(safe-area-inset-top)) + max(40px,var(--bar)) + var(--g));font-size:calc(2.78*var(--u))}
+.pocket.cook .route{left:50%;right:auto;transform:translateX(-50%)}
+.pocket.cook .route div{display:none}
+.slim .iceMark{--markSpace:calc(max(var(--pad),env(safe-area-inset-top)) + max(40px,var(--bar)) + var(--g) + var(--bar) + var(--u)*7.75)}
+.slim .route{top:calc(max(var(--pad),env(safe-area-inset-top)) + max(40px,var(--bar)) + var(--g))}
+.threat{background:linear-gradient(#ac2307,#631202);border-color:#ffb75f;color:#fff0a8}
+.inStorm .subtext,.inStorm .boost,.inStorm .route,.inStorm .bark,.inStorm .pop,.inStorm .rush,.inStorm .rail{display:none}
+.inStorm .time{border-color:#b7ebfa67;background:#231f27be;color:#fff4dd}
+.stormTitle,.stormBar,.iceMark{pointer-events:none;position:absolute;left:50%;white-space:nowrap;line-height:1}
+.stormTitle{top:55.5%;transform:translate(-50%,-50%) scale(var(--flourish,1));font-size:calc(10.1*var(--u));display:grid;justify-items:center;gap:.166em;isolation:isolate;filter:drop-shadow(0 .06em .1em #27070273)}
+.skating .stormTitle{top:61%}
+.tall .stormTitle{top:58%}
+.stormTitle:before,.stormTitle:after{content:"";position:absolute;z-index:-1;top:14%;height:64%;width:155%;transform:skew(-15deg) rotate(-4deg);background:linear-gradient(95deg,#ed2b0c25,#9b1501ea 21%,#510a02 50%,#9b1501ea 77%,#ff5a0030);clip-path:polygon(8% 28%,0 21%,31% 4%,26% 0,93% 8%,85% 18%,100% 14%,89% 42%,95% 40%,85% 68%,98% 66%,77% 79%,82% 90%,46% 100%,2% 86%,10% 76%,1% 77%,13% 60%,2% 59%,10% 43%,4% 38%,28% 24%)}
+.stormTitle:after{top:64%;height:2.4%;width:126%;rotate:-3deg;background:linear-gradient(90deg,#ff671300,#ff742d 12%,#fffbd3,#ffab2a 88%,#fe750000);clip-path:none;z-index:-1}
+.stormTitle div{font-size:.227em;font-weight:900;position:absolute;left:104%;top:-4%;rotate:7deg;background:#c9300a;color:#fffbd5;padding:.141em .116em .145em .177em;border-radius:.318em;box-shadow:inset 0 0 0 .081em #fff2ac,0 0 0 .106em #8b1b09;line-height:1.08;letter-spacing:.054em}
+.stormTitle div span{display:block;width:2.11em;white-space:normal;word-break:break-all}
+.stormTitle strong{position:relative;font-weight:1000;letter-spacing:.04em;transform:rotate(-4deg) skew(-11deg);color:#761807;text-shadow:0 .063em #a52d07,0 .102em #510f00;-webkit-text-stroke:.11em #781704}
+.stormTitle strong:after{content:attr(data-text);position:absolute;left:0;top:-.026em;background:linear-gradient(172deg,#fffef0 30%,#fff195 48%,#ffc12f 85%);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:.025em #fff7c1;text-shadow:none}
+.stormTitle p{font-weight:900;font-size:.272em;display:flex;align-items:center;gap:.25em;background:linear-gradient(160deg,#03395cf4,#111827eb);color:#e6ffff;border:.06em solid #8bdfff;border-radius:2em;padding:.31em .83em;box-shadow:0 .18em .41em #08052669}
+.stormTitle p i{width:1.45em;height:1.45em}
+.stormBar{top:max(var(--pad),env(safe-area-inset-top));transform:translateX(-50%);height:var(--bar);width:calc(var(--u)*45);font-size:calc(2.84*var(--u));border-radius:calc(2.46*var(--u));border:max(1px,.072em) solid var(--rim-color);display:flex;justify-content:space-between;gap:.15em;align-items:center;padding:0 .76em .15em;background:linear-gradient(#711c0df7,#381105f5);box-shadow:0 .15em .7em #27050065,inset 0 .12em .25em #ffe2b015;--rim-color:#ffc872;--track:#ff854e;color:#fff6d7;overflow:hidden}
+.stormBar.guarded{--track:#1bd4ff;--rim-color:#acf7ff;background:linear-gradient(#005785f7,#032741fa);color:#fff}
+.stormBar .stormBeat,.stormSec{font:900 1.02em/1.12 Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--rim-color);text-align:center;letter-spacing:-.018em}
+.stormBar .stormBeat{background:#14080966;border-radius:1em;padding:.213em .46em;font-size:.868em}
+.stormBar strong{font-weight:900}
+.stormBar>div{position:absolute;inset:auto 0 0;height:.241em;background:#08000a77}
+.stormFill{display:block;width:100%;height:100%;background:linear-gradient(0deg,var(--track),var(--rim-color));transform-origin:0 50%;box-shadow:0 0 .47em var(--track)}
+.slim .stormBar{top:calc(max(var(--pad),env(safe-area-inset-top)) + max(40px,var(--bar)) + var(--g))}
+.iceMark{width:calc(6.15*var(--u));aspect-ratio:1;transform:translate(-50%,-100%);filter:drop-shadow(0 .13em .07em #003854ba) drop-shadow(0 0 .21em #00b6ffed)}
+.iceMark i{width:100%;height:100%}
+.iceMark:after{content:"";position:absolute;left:30%;bottom:-19%;width:40%;height:18%;clip-path:polygon(0 0,100% 0,50% 100%);background:white}
 .charges b.reserved:after{background:linear-gradient(#dbfff4,#27dbb8);box-shadow:0 0 .48em #1affeb}
 .fuse.returning:not(.hot){background:conic-gradient(#fff 0deg,#fff2b3 var(--left),#ad6214 var(--left));box-shadow:0 0 0 calc(var(--u)*.23) #ffde8a,0 0 .51em .07em #ff9e13a0}
 .fuse.returning:not(.hot) b{background:linear-gradient(#9d5510,#78320a)}
@@ -1067,6 +1123,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)blur();else
 <body data-scene="boot">
 <svg width="0" height="0" id="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
+ <symbol id="i-storm" viewBox="0 0 32 32">
+  <g fill="currentColor" stroke="none"><path d="M30.7 1.6C24 4.5 10.9 16.3 7.1 26.9l8.1-6.4-.6 4.4c7.1-6.6 12.1-13.4 16.1-23.3Z"/><path d="M21.6.4C16 2.9 6.4 10.7.6 23.3l6-5.5-.9 3.4zm10 11.7L14.9 30l5.2-3.3-.6 3.7c3.9-3.4 8.9-9.7 12.1-18.3Z" fill="#ffdc59"/></g>
+ </symbol>
+ <symbol id="i-ward" viewBox="0 0 32 32">
+  <path d="M16 1.7c3.2 2.1 8.4 3.9 13 4.8-.1 11.5-3.7 18.6-13 23.9C6.7 25.1 3.1 18 3 6.5c4.6-.9 9.8-2.7 13-4.8Z" stroke="#f6ffff" stroke-width="2.2" fill="#0387d4"/>
+  <path d="M16 7.5v15m-6.5-11.2 13 7.4m-13 0 13-7.4m-9.1-2.5L16 11.4l2.6-2.6m-5.2 12.5 2.6-2.6 2.6 2.6" stroke-width="1.94" stroke="white"/>
+ </symbol>
  <symbol id="i-ice" viewBox="0 0 32 32"><path d="M16 1v30M3 8.5l26 15M3 23.5l26-15M12 4l4 4 4-4M12 28l4-4 4 4M4 13l5-1.2-1-5.7m16 19.8-1-5.7 5-1.2M4 19l5 1.2-1 5.7M24 6l-1 5.8 5 1.2" stroke-width="2.36"/></symbol>
  <symbol id="i-play" viewBox="0 0 32 32"><path d="M7 5.9C7 3.8 9.2 3 11 4.1L27.1 14c1.8 1.2 1.8 3 0 4.1L11 28c-1.8 1-4 .2-4-1.8Z" fill="currentColor" stroke="none"/></symbol>
  <symbol id="i-duo" viewBox="0 0 32 32"><g fill="currentColor" stroke="none"><circle cx="12" cy="9" r="6"/><path d="M1 24c0-5 5-7.3 11-7.3 6.3 0 10.4 2.5 10.4 7.3v2c0 2-1.2 2.5-3 2.5H4C2 28.5 1 28 1 26Z"/><path d="M19 5a5.6 5.6 0 1 1 1 9c2-3 1.4-6-.9-9m2 11.6c6 .2 10 2 10 6.4v2.5c0 1.2-.7 1.8-2 1.8h-4v-2c0-4.6-1.7-6.8-4.1-8.7Z"/></g></symbol>
@@ -1207,6 +1270,19 @@ const step=1/120, HALF_DEPTH=3.37, HALF_REG=5.45, HALF_WIDE=8.11;
 const BASE_W=1.92, BASE_D=1.68, BASE_H=1.33, START_AREA=BASE_W*BASE_D;
 const CUT_OFF=.085, DUEL_CUT=.25, DUEL_TIME=45;
 const LEAD=[1.12,.90,.72], FLICK=.20, RECOVER=.285, SLOTS=3, MAX_SLOTS=5, MAX_LOCKS=7, HOLD_TIME=.32;
+// 万刃齐发 has its own fixed-step timeline. A pause never spends a ward or advances a blade.
+const STORM_PERIOD=20, STORM_INTRO=.9, STORM_GAP=.45, STORM_OUT=.69;
+function bisectCut(p,angle){
+ // Each one of the two crossing blades divides the remaining footprint in half.
+ // A centre-of-bounds cut would leave wildly different damage on thin triangular pieces.
+ const l=lineAt(angle,0,0),dots=p.P.map(([x,y])=>x*l.nx+y*l.ny);
+ let lo=min(...dots),hi=max(...dots),half=area(p.P)*.5;
+ for(let i=0;i<27;i++){
+  l.d=(lo+hi)*.5;
+  if(area(split(p.P,l)[0])>half)lo=l.d;else hi=l.d;
+ }
+ l.d+=l.nx*p.x+l.ny*p.y;return l;
+}
 function newRng(seed){
  let s=seed>>>0;
  return ()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296};
@@ -1306,6 +1382,8 @@ class Round {
   this.activity=0;this.streak=0;this.lastAttack=-10;this.lastHit=-10;this.lastResult=null;this.suggestion=null;
   this.arm={x:0,y:0,dx:0,dy:1,t:0};this.sign=1;this.chefX=0;this.chefVX=0;this.drift=0;this.focus=0;this.id=0;this.emit=handler;
   this.w=wide&&!this.duel?HALF_WIDE:HALF_REG;
+  this.storm=null;this.queuedStorm=false;this.storms=0;this.cleared=0;this.blocks=0;this.stormHits=0;
+  this.stormTicks=0;this.lastStorm=null;
  }
  get cutoff(){return this.duel?DUEL_CUT:CUT_OFF}
  get left(){return max(0,DUEL_TIME-this.clock)}
@@ -1319,7 +1397,89 @@ class Round {
  get slots(){return SLOTS+this.power}
  get refill(){return (this.dash?[1.34,.96,.67]:[1.37,1,.70])[this.power]}
  get recovery(){return [RECOVER,.26,.24][this.power]}
- get canStrike(){return this.duel&&!this.done&&this.charge>=1&&this.cool<=.00001&&this.left+1e-6>=this.lead&&this.lanes.length<MAX_LOCKS}
+ get canStrike(){return this.duel&&!this.done&&!this.queuedStorm&&!this.storm&&this.charge>=1&&this.cool<=.00001&&this.left+1e-6>=this.lead&&this.lanes.length<MAX_LOCKS}
+ get inputTime(){return this.clock+this.stormTicks*step}
+ get stormAt(){return (this.storms+1)*STORM_PERIOD}
+ get canStorm(){return this.duel&&!this.done&&!this.storms&&!this.queuedStorm&&this.left>0}
+ castStorm(){
+  if(!this.canStorm)return false;
+  // Already announced cuts keep their deadlines. Reserve the single use now,
+  // block new gestures, and begin as soon as the final committed blade lands.
+  this.clearAim();this.queuedStorm=true;this.emit('reserve');
+  if(!this.lanes.length)this.beginStorm();
+  return true;
+ }
+ beginStorm(){
+  this.storms++;this.queuedStorm=false;this.clearAim();this.arm.t=0;
+  this.suggestion=null;this.lastResult=null;this.lastAttack=-10;
+  this.timer=this.dash?Infinity:.61;this.chefVX=0;
+  const beats=this.duel?2:this.dash||this.storms>=3?3:2;
+  this.storm={beats,index:0,ticks:0,age:0,opens:STORM_INTRO,blocked:0,landed:false};
+  this.emit('storm',this.storm);
+ }
+ setWard(){
+  const s=this.storm,p=this.p,f=this.w/HALF_REG;
+  const tough=this.duel||this.dash?0:min(4,this.storms-1);
+  const sec=([1.48,1.21,1.02][this.pace]+(s.index===0?.29:0)+(this.duel?.055:0)-.049*s.index-.031*tough);
+  s.lead=Math.round(sec/step)*step;s.due=s.opens+s.lead;
+  s.rx=f*([1.31,1.135,1.015][this.pace]-.024*tough);
+  s.ry=s.rx/f*(this.dash?1.19:1);
+  // Search in movement-time space so the longer panoramic board costs no
+  // extra time. Each new ward is locked once, outside the current position.
+  const reach=min(3.93,(s.lead-.39)*this.speed);
+  const dir=p.x/f>1.13?-1:p.x/f< -1.13?1:this.rng()<.5?-1:1;
+  let best=-Infinity;
+  for(let i=0;i<24;i++){
+   const a=this.dash?0:(i%2?-1:1)*(.49+this.rng()*1.038);
+   const travel=reach*(.745+.24*this.rng());
+   const x=clamp(p.x+cos(a)*travel*f*(i<12?dir:-dir),-this.w+s.rx+.18,this.w-s.rx-.18);
+   const y=this.dash?0:clamp(p.y+sin(a)*travel,-1.64,1.68);
+   const dx=(x-p.x)/f,dy=y-p.y,d=hypot(dx,dy);
+   const merit=-abs(d-reach*.876)-max(0,2.1-d)*4-.24*max(0,abs(x/f)-3.32)
+     +(dx*dir>0?.19:0)+(this.dash?0:.18*min(1,abs(dy))+.13*min(1,abs(dx)));
+   if(merit>best){best=merit;s.x=x;s.y=y}
+  }
+  s.launch=false;s.landed=false;s.protected=false;s.loss=0;
+  this.emit('ward',s);
+ }
+ get shielded(){
+  const s=this.storm;
+  if(!s||s.due==null)return false;
+  if(s.landed)return s.protected;
+  return ((this.p.x-s.x)/s.rx)**2+((this.p.y-s.y)/s.ry)**2<=1+1e-7;
+ }
+ stormImpact(){
+  const s=this.storm,p=this.p;
+  s.protected=this.shielded;s.landed=true;
+  if(s.protected){
+   s.blocked++;this.blocks++;this.clean++;this.dodges++;this.cleanBest=max(this.cleanBest,this.clean);
+   this.shock=.158;p.sv=-1.74;p.tv+=(s.index%2?1:-1)*.67;
+   this.emit('block',s);
+  }else{
+   this.stormHits++;
+   const angle=(s.index%2?-.63:.63)+(s.beats===3&&s.index===2?.64:0);
+   this.impacts([angle,angle+PI*.5],s);
+  }
+ }
+ updateStorm(dt){
+  const s=this.storm;
+  this.stormTicks++;s.age=++s.ticks*step;
+  if(s.age+1e-7<STORM_INTRO)return;
+  this.updateFx(dt);
+  if(s.due==null)this.setWard();
+  this.move(dt);
+  if(!s.launch&&s.age>=s.due-.31-1e-7){s.launch=true;this.emit('surge',s)}
+  if(!s.landed&&s.age>=s.due-1e-7)this.stormImpact();
+  if(this.done||!s.landed)return;
+  const last=s.index===s.beats-1;
+  if(s.age+1e-7<s.due+(last?STORM_OUT:STORM_GAP))return;
+  if(!last){
+   s.index++;s.opens=s.age;this.setWard();return;
+  }
+  this.cleared++;this.lastStorm={at:this.clock,beats:s.beats,blocked:s.blocked};
+  this.storm=null;this.emit('survived',this.lastStorm);
+  if(this.duel&&this.left<=1e-7)this.finish('tofu');
+ }
  get strikeLimit(){return min(this.power+1,Math.floor(this.charge),MAX_LOCKS-this.lanes.length)}
  get aimCount(){
   const held=this.aim?max(0,this.clock-this.aimSince):0;
@@ -1477,6 +1637,7 @@ class Round {
   return best;
  }
  fireWave(){
+  if(this.stormAt-this.clock<this.lead+.1){this.timer=1e6;return}
   this.wave++;this.waveHit=false;this.lastWave=this.clock;this.sign=this.wave%2?1:-1;
   let lines=this.pattern();
   let shots=lines.map((l,i)=>this.queue(l,this.lead,'cpu',i));
@@ -1549,9 +1710,11 @@ class Round {
   this.crumbs(px+d*l.nx,py+d*l.ny,h,12+Math.round(loss*16),nx,ny);
   return {hit:true,near:false,loss};
  }
- impacts(strokes){
+ impacts(strokes,storm=null){
   let hit=false,near=false,loss=0,x=this.p.x,y=this.p.y;
-  for(let l of strokes){
+  for(let stroke of strokes){
+   const l=storm?bisectCut(this.p,stroke):stroke;
+   if(storm){l.id=++this.id;l.ends=clipLine(l,this.w+.1,HALF_DEPTH+.1);l.due=this.clock}
    let v=this.cut(l);l.cut=v.hit;
    hit=hit||v.hit;near=near||v.near;loss+=v.loss;
    this.traces.push({...l,age:0});
@@ -1565,12 +1728,14 @@ class Round {
    if(near){this.near++;this.p.sv+=1.15;this.p.tv+=.43}
   }
   let result={hit,near:!hit&&near,loss,age:0,x,y,n:strokes.length};this.lastResult=result;
-  this.emit(hit?'cut':near?'close':'dodge',result);
+  if(storm){storm.loss=loss;this.shock=.265;this.emit('shred',storm)}
+  else this.emit(hit?'cut':near?'close':'dodge',result);
   if(this.p.ratio<this.cutoff-1e-7)this.finish('chef');
  }
  finish(who){
   if(this.done)return;
-  this.done=true;this.winner=who;this.clearAim();this.lanes=[];this.release();
+  this.done=true;this.winner=who;this.clearAim();this.lanes=[];this.release();this.queuedStorm=false;
+  this.fellToStorm=!!(who==='chef'&&this.storm);
   if(who==='chef'){
    const p=this.p;
    this.crumbs(p.x,p.y,p.h,41,0,0);p.sv=-3.2;
@@ -1599,8 +1764,13 @@ class Round {
   });
  }
  update(dt=step){
+  if(this.storm&&!this.done){this.updateStorm(dt);return}
   this.updateFx(dt);
-  if(this.done){this.endAge+=dt;tickJelly(this.p,0,0,dt);return}
+  if(this.done){
+   this.endAge+=dt;tickJelly(this.p,0,0,dt);
+   if(this.storm){this.storm.age+=dt;if(this.endAge>STORM_OUT)this.storm=null}
+   return;
+  }
   this.tickCount++;this.clock=this.tickCount*step;
   this.cool=max(0,this.cool-dt);
   if(this.duel){
@@ -1641,6 +1811,10 @@ class Round {
   if(impacting.length){
    this.lanes=this.lanes.filter(l=>this.clock<l.due-1e-7);this.impacts(impacting);
   }
+  if(this.done)return;
+  if(!this.lanes.length&&(this.duel?this.queuedStorm:this.clock>=this.stormAt-1e-7)){
+   this.beginStorm();return;
+  }
   if(this.duel&&this.clock>=DUEL_TIME-1e-7)this.finish('tofu');
  }
 }
@@ -1672,6 +1846,7 @@ class DashRound extends Round {
  get cutoff(){return this.duel?DUEL_CUT:RUN_CUTOFF[this.pace]}
  get progress(){return min(1,this.clock/RUN_TIME)}
  get left(){return max(0,RUN_TIME-this.clock)}
+ get stormAt(){return this.storms?Infinity:RUN_TIME*.96}
  get goal(){return (1-this.progress)*RUN_LENGTH}
  get counter(){return this.done&&this.winner==='tofu'}
  get lead(){
@@ -1695,7 +1870,7 @@ class DashRound extends Round {
  }
  updateFx(dt){
   super.updateFx(dt);
-  if(this.done)return;
+  if(this.done||this.storm)return;
   for(let list of [this.bits,this.pieces,this.wakes])for(const o of list)o.y-=dt*RUN_SPEED;
  }
  queue(l,lead=this.lead,source='cpu',order=0){
@@ -1795,7 +1970,8 @@ class DashRound extends Round {
  fireWave(){
   this.wave++;
   const lead=this.lead,pace=this.pace,r=this.rng;
-  if(this.left<lead+.062){this.wave--;this.timer=99;return}
+  const runway=this.stormAt-this.clock;
+  if(this.storms||runway<lead+.062){this.wave--;this.timer=99;return}
   this.lastWave=this.clock;this.waveHit=false;this.sign=this.wave%2?1:-1;
   const lines=this.pattern(),exit=this.findExit(lines);
   this.escapeSide=exit.x>this.p.x?1:-1;
@@ -1810,7 +1986,7 @@ class DashRound extends Round {
    // Lock the return path at the same time as the first volley. Its own
    // trajectory is revealed later. No tracking or mid-flight corrections.
    const lag=(hot?.473:.541)*[1.16,1,.911][pace]+.036*r();
-   if(this.left>lead+lag+.05){
+   if(runway>lead+lag+.05){
     const side=exit.x>0?-1:1;
     const slope=(r()-.5)*.46;
     const back=[runLine(exit.x,slope),runLine(exit.x-side*1.68,-slope),runLine(exit.x-side*3.48,slope*.72)]
@@ -1844,8 +2020,9 @@ class DashRound extends Round {
  }
  update(dt=step){
   super.update(dt);
+  if(this.storm)return;
   if(!this.done&&this.echo&&this.clock>=this.echo.at-1e-7)this.launchEcho();
-  if(!this.done&&this.clock>=RUN_TIME-1e-7)this.finish('tofu');
+  if(!this.done&&this.clock>=RUN_TIME-1e-7&&(this.duel||this.cleared>0))this.finish('tofu');
   if(!this.counter)return;
   const a=this.endAge,p=this.p;
   let ease=smooth(0,.795,a);
@@ -1868,7 +2045,7 @@ const lenses={
  pan:[20,32,8.65,.678,3.96,1.18],
  chef:[23,53,8.59,.527,2.21,1.66]
 };
-function view(kind,x,y,w,h,shakeX=0,shakeY=0,run=null){
+function view(kind,x,y,w,h,shakeX=0,shakeY=0,run=null,zoomBeat=0){
  let [d,angle,span,center,aw,ah]=lenses[kind],ang=angle*PI/180,s=sin(ang),c=cos(ang),aspect=w/h;
  const menu=kind==='menu',right=kind==='chef',pan=kind==='pan',narrow=smooth(1.53,.94,aspect);
  let zoom=menu?clamp((aspect*.346)/.654,.69,.952):min(1,aspect/(pan?2.51:right?1.62:1.68));
@@ -1889,6 +2066,11 @@ function view(kind,x,y,w,h,shakeX=0,shakeY=0,run=null){
   mid=mix(.802+side*.018,.839,close)-.083*narrow;
   center=.5;
  }
+ if(zoomBeat){
+  const t=zoomBeat,k=smooth(.005,.214,t)*(1-smooth(.513,.878,t));
+  zoom*=1+.143*k;
+  mid+=(run?.081:.039)*k*zoom;
+ }
  cx+=shakeX;mid+=shakeY;
  let cy=mid+zoom*(center-.5),f=zoom*d/span;
  let eye=[0,-d*c,d*s],zClip=run?161/159:81/79,nearClip=run?-320/159:-160/79;
@@ -1904,20 +2086,21 @@ function view(kind,x,y,w,h,shakeX=0,shakeY=0,run=null){
  };
  return {kind,x,y,w,h,cx,cy,mid,eye,aspect,scale:h*zoom,mat,s,c,zoom,d,span,f,aw,ah,screen,world,menu,right,narrow};
 }
-function cameras(w,h,state,pan,margin=0,jitter=[0,0],run=null){
+function cameras(w,h,state,pan,margin=0,jitter=[0,0],run=null,zoomBeat=0){
  if(state==='menu')return [view('menu',0,0,w,h,0,0)];
  if(run?.dash){
   const alt=w/h<1.02,A=(w-margin)/2,B=(h-margin)/2;
-  const chase=(right,x,y,u,l)=>view(right?'chef':'board',x,y,u,l,...(right&&!run.counter?[0,0]:jitter),run);
+  const chase=(right,x,y,u,l)=>view(right?'chef':'board',x,y,u,l,...(right&&!run.counter?[0,0]:jitter),run,zoomBeat);
   if(state!=='duel')return [chase(state==='right',0,0,w,h)];
   return alt?[chase(false,0,0,w,B),chase(true,0,h-B,w,B)]:[chase(false,0,0,A,h),chase(true,w-A,0,A,h)];
  }
- if(state==='solo')return [view(pan?'pan':'board',0,0,w,h,...jitter)];
- if(state==='left')return [view('board',0,0,w,h,...jitter)];
- if(state==='right')return [view('chef',0,0,w,h)];
+ const plate=(role,x,y,w,h)=>view(role,x,y,w,h,...(role==='chef'?[0,0]:jitter),null,zoomBeat);
+ if(state==='solo')return [plate(pan?'pan':'board',0,0,w,h)];
+ if(state==='left')return [plate('board',0,0,w,h)];
+ if(state==='right')return [plate('chef',0,0,w,h)];
  let alternate=w/h<1.02;
  let A=(w-margin)/2,B=(h-margin)/2;
- return alternate?[view('board',0,0,w,B,...jitter),view('chef',0,h-B,w,B)]:[view('board',0,0,A,h,...jitter),view('chef',w-A,0,A,h)];
+ return alternate?[plate('board',0,0,w,B),plate('chef',0,h-B,w,B)]:[plate('board',0,0,A,h),plate('chef',w-A,0,A,h)];
 }
 const vadd=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vmul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
 cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>vmul(a,1/(hypot(...a)||1));
@@ -2719,8 +2902,39 @@ uniform int mode;
 uniform float T;
 uniform vec4 outline[12];
 uniform int edges;
+uniform vec4 ward;       // XY, two real collision radii
+uniform vec4 ritual;     // scene wash, ward visibility, local time, shield
+uniform float lifespan;
 ${runGround}
 float ellipse(vec2 p,vec2 r){vec2 a=p/r;return dot(a,a);}
+vec3 iceSeal(vec3 col,vec2 xy){
+ vec2 delta=(xy-ward.xy)/ward.zw;
+ float d=length(delta);
+ if(d>2.24)return col;
+ float angle=atan(delta.y,delta.x+.000001),t=ritual.z,guard=ritual.w;
+ // The outer circle is the actual boundary. The fine inner arc drains to
+ // the in-game hit tick and the six branches stay fixed to the board.
+ float rim=abs(d-1.);
+ float outer=lineAA(rim,.042);
+ float ring=lineAA(d-.747,.018);
+ float arc=fract(.25-angle*.15915494);
+ float dial=lineAA(d-.867,.046)*step(arc,lifespan);
+ float edge=lineAA(d-1.123,.014)*smoothstep(.22,.29,tri(arc*18.+t*.83));
+ float spoke=lineAA(d-1.067,.068)*smoothstep(.92,.98,tri(arc*12.));
+ float u=mod(angle+1.04719755,1.04719755)-.52359877;
+ vec2 f=vec2(cos(u),abs(sin(u)))*d;
+ float branch=min(abs(f.x-.33-f.y),abs(f.x-.169-f.y));
+ float snow=min(f.y,max(branch,f.y-.126));
+ float flake=max(lineAA(snow,.028)*(1.-smoothstep(.556,.613,d)),lineAA(d-.14,.023));
+ vec3 deep=vec3(.014,.20,.482),aqua=mix(vec3(.023,.691,1.),vec3(.093,.953,1.),guard);
+ vec3 ice=vec3(.944,1.,1.);
+ vec3 a=mix(col,deep,.83*(1.-smoothstep(1.01,1.17,d)));
+ a+=aqua*(.36*exp(-5.6*rim)+.22*exp(-2.7*abs(d-.48))+.055*guard);
+ a=mix(a,aqua,sat(.29*ring+.86*edge+.85*spoke+1.4*outer+.66*exp(-6.*rim)));
+ a=mix(a,ice,sat(.88*flake+dial+lineAA(rim,.018)+.82*spoke));
+ a+=aqua*(.34*exp(-11.*rim)+.21*exp(-23.*abs(d-.77)));
+ return mix(col,a,ritual.y);
+}
 void main(){
  vec2 tex=(uv-frame.xy)/frame.zw+.5;
  float margin=max(abs(tex.x-.5),abs(tex.y-.5));
@@ -2811,6 +3025,18 @@ void main(){
   float left=1.-smoothstep(-.82,-.21,(uv.x-frame.x)*lens.x);
   col=mix(col,col*vec3(.425,.354,.318)+vec3(.053,.027,.019),.826*left);
   col+=vec3(.085,.04,.003)*max(0.,1.-length((uv-vec2(frame.x+.165,.094))*vec2(2.,2.)));
+ }
+ if(ritual.x>.001){
+  vec3 muted=col*vec3(.625,.388,.407)+vec3(.087,.012,.008);
+  if(table>.0){
+   vec2 dir=xy+vec2(0.,-.017);
+   float b=dot(dir,vec2(.521,.857)),c=dot(dir,vec2(.477,-.879));
+   float grid=min(tri(b*.511+.2),tri(c*.636-.107));
+   float rings=abs(length(dir-vec2(hero.x,3.12))-mod(ritual.z*4.,14.));
+   muted+=table*vec3(1.,.242,.035)*(.037+.079*exp(-15.*grid)+.085*exp(-3.2*rings));
+  }
+  col=mix(col,muted,ritual.x);
+  if(ritual.y>.001&&table>.15)col=iceSeal(col,xy);
  }
  color=vec4(col,1.);
 }
@@ -3004,6 +3230,7 @@ vec3 cotton(vec3 n,vec3 v){
  col+=.093*gloss(n,v,key,14.);
  return film(col);
 }
+uniform vec2 heat;
 vec3 steel(vec3 n,vec3 v){
  if(M==7&&length(P.xz-vec2(1.747,-.055))<.059)discard;
  float grit=fiber(P.zx*.37);
@@ -3027,6 +3254,15 @@ vec3 steel(vec3 n,vec3 v){
   col+=.157*studio(r)*sat(.69-.48*dot(n,v));
  }
  col+=gloss(n,v,key,127.)*.996;
+ if(heat.x>0.){
+  vec3 brass=vec3(1.,.258,.013);
+  float hot=smoothstep(.376,.55,-P.z);
+  if(M==7||M==8||M==13){
+   vec3 ember=col*vec3(1.,.34,.042)+brass*(.292+hot+.51*stripe);
+   if(M==8||M==13)ember+=vec3(2.,1.52,.31);
+   col=mix(col,ember,heat.x);
+  }
+ }
  return film(col);
 }
 void main(){
@@ -3045,6 +3281,13 @@ void main(){
   float a=sat(dot(n,v));
   c=film(mix(vec3(.726,.376,.133),studio(reflect(-v,n)),1.-a)+gloss(n,v,key,37.)*2.);
  }else if(M>16)c=props(n,v);else c=steel(n,v);
+ if(heat.x>.001){
+  float r=1.-sat(dot(n,v));
+  if(curd==1){
+   c+=mix(vec3(.22,.037,.0),vec3(.022,.32,.57),heat.y)*heat.x*(r*r+.66*(1.-smoothstep(.0,.46,W.z)));
+   c*=mix(vec3(1.),mix(vec3(1.,.91,.82),vec3(.74,.98,1.),heat.y),heat.x*.8);
+  }else if(M<7)c+=vec3(.242,.076,.002)*r*r*heat.x;
+ }
  color=vec4(c,alpha);
 }
 `;
@@ -3192,7 +3435,7 @@ class Stage{
    crumb:new Mesh().orb([0,0,0],1,16,10,(p)=>p.map(x=>Math.sign(x)*abs(x)**.42)),
   }))this.assets[key]=upload(gl,m);
   this.foam=new Map();this.swipes=[[],[]];this.fxm=interleave(gl,new Float32Array(0),[3,4]);
-  this.initFrost();this.trace=[];this.performanceScale=1;this.age=0;
+  this.initFrost();this.tempest=shader(gl,bgVS,stormFS);this.trace=[];this.performanceScale=1;this.age=0;
   gl.depthFunc(gl.LEQUAL);gl.clearColor(.105,.061,.028,1);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);
  }
@@ -3250,6 +3493,12 @@ class Stage{
   const run=!!(l.dash&&!v.menu);
   gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
   this.setupProgram(u);this.showGuides(u);
+  const storm=this.burst;
+  gl.uniform4f(u.ritual,storm?.wash||0,storm?.zone||0,storm?.age||0,storm?.guard||0);
+  if(storm?.zone>0){
+   const s=l.storm;
+   gl.uniform4f(u.ward,s.x,s.y,s.rx,s.ry);gl.uniform1f(u.lifespan,clamp((s.due-s.age)/s.lead));
+  }
   gl.uniform1i(u.mode,v.menu?1:run?3:v.right?2:0);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,run?this.plates.deck:this.noise);gl.uniform1i(u.lumber,2);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,run?this.plates.shade:this.noise);gl.uniform1i(u.shadeMap,4);
@@ -3298,6 +3547,7 @@ class Stage{
  beginLit(){
   let u=this.lit,gl=this.gl;
   this.setupProgram(u);this.showGuides(u);
+  gl.uniform2f(u.heat,this.burst?.wash||0,this.burst?.guard||0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.noise);gl.uniform1i(u.grains,1);
   gl.uniform1f(u.rejoice,this.g.counter?smooth(4.91,5.14,this.g.endAge):0);gl.uniform1f(u.icing,this.ice||0);gl.uniform1i(u.curd,0);gl.uniform4f(u.jelly,0,0,0,1);gl.uniform4f(u.emote,1,0,0,1);
  }
@@ -3313,6 +3563,7 @@ class Stage{
   let blink=1-blinkPulse(t+.23);
   if(!m&&g.done&&g.winner==='tofu')blink=.179;
   if(g.counter)({fist,paw,blade,blink}=this.replyPose(fist,paw,blade));
+  if(this.burst)({fist,paw,blade,blink}=this.burstPose(fist,paw,blade,blink));
   this.lids=blink;
   gl.uniform4f(u.emote,blink,0,0,1);
   this.obj('body',h,head);
@@ -3361,6 +3612,12 @@ class Stage{
    x=mix(x,hx,blend);y=mix(y,hy,blend);z=mix(z,.886+1.472*(1.-power),blend);
    pitch=mix(pitch,-.21+.21*power,blend);roll=mix(roll,.119,blend);
    alpha=mix(alpha,.75,blend);scale=mix(scale,.419,blend);reach=max(reach,blend);
+  }
+  if(this.burst){
+   const {wash,push}=this.burst;
+   x=mix(x,3.41-3.77*push,wash);y=mix(y,.21-.6*push,wash);z=mix(z,1.41-.35*push,wash);
+   theta=mix(theta,2.02+1.87*push,wash);pitch=mix(pitch,-.38+.42*push,wash);roll=mix(roll,.77,wash);
+   scale=mix(scale,.471,wash);
   }
   let h=rig([x,y,z],scale,EYE);
   let blade=h.child([0,0,0],3.615,compose(rotZ(theta),rotY(pitch),rotX(roll)));
@@ -3423,7 +3680,7 @@ class Stage{
   };
   if(!m){
    let trail=this.swipes[v.right?1:0],d=g.clock-g.lastAttack;
-   if(d>=0&&d<.34){
+   if(!this.burst&&d>=0&&d<.34){
     let sample=[this.blade.at([.651,-.021,-.577]),this.blade.at([1.822,-.021,-.552]),g.clock];
     if(trail.length&&trail[trail.length-1][2]>g.clock)trail.length=0;
     if(!trail.length||g.clock>trail[trail.length-1][2]+.008)trail.push(sample);
@@ -3485,6 +3742,7 @@ class Stage{
   let progress=next?(g.clock-next.start)/next.lead:0;
   this.raise=next?smooth(0,.49,progress):0;
   this.push=smooth(.01,.191,q)*(1-smooth(.204,.544,q));
+  if(this.burst){this.raise=this.burst.lift;this.push=this.burst.push}
   let push=this.push;
   let bob=.045*sin(t*2.03)+.014*sin(3.825*t);
   let swipe=next?clamp(next.d*next.nx/g.w,-1,1):0;
@@ -3501,7 +3759,12 @@ class Stage{
   }else this.player=p;
  }
  render(vs,g,t){
-  let gl=this.gl;this.age++;this.g=g;this.time=t;
+  let gl=this.gl;this.age++;this.g=g;
+  this.burst=g.storm?stormFrame(g,this.reduced):null;
+  // Hold the ambient animation and particles with the plated action. The
+  // flare and wind-up have separate clocks and keep their own exposures.
+  const st=g.storm;
+  this.time=t-(st?min(.61,max(0,st.age-.21))*(1-smooth(.82,1.51,st.age)):0);
   gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
   for(let v of vs){
@@ -3510,8 +3773,10 @@ class Stage{
    this.v=v;
    if(!this.plates[v.kind])continue;
    this.turret=null;this.ice=0;
-   if(g.dash&&!v.menu){this.drawRun(x,y,w,h);continue}
-   this.layout();if(v.right)this.wrist();if(v.menu&&this.menuIce)this.aimGun(true);this.drawSet();this.beginLit();
+   if(g.dash&&!v.menu){this.drawRun(x,y,w,h);if(this.burst)this.drawStorm();continue}
+   this.layout();
+   if(this.burst)this.hero.pos[0]*=1-this.burst.wash;
+   if(v.right)this.wrist();if(v.menu&&this.menuIce)this.aimGun(true);this.drawSet();this.beginLit();
    if(v.right)this.drawWrist();else this.mannequin();
    this.beginLit();
    if(this.turret)this.firearm();
@@ -3525,6 +3790,7 @@ class Stage{
     }
    }
    this.drawFX();if(v.menu&&this.turret)this.runFX(true);
+   if(this.burst)this.drawStorm();
   }
   for(let [k,v] of this.foam.entries())if(this.age-v.last>2){freeMesh(gl,v.model);this.foam.delete(k)}
   gl.bindVertexArray(null);gl.disable(gl.SCISSOR_TEST);
@@ -3602,11 +3868,13 @@ Object.assign(Stage.prototype,{
   let lift=l?smooth(0,max(.081,l.fire-l.start-.1),g.clock-l.start):0;
   this.raise=ct?smooth(2.03,2.587,a)*(1-smooth(2.698,2.98,a)):lift;
   this.push=ct?smooth(2.687,2.963,a)*(1-smooth(3.03,3.51,a)):smooth(0,.192,q)*(1-smooth(.205,.457,q));
+  if(this.burst){this.raise=this.burst.lift;this.push=this.burst.push;lift=this.raise}
   let push=this.push,near=ct?smooth(0,.866,a):0;
   let scale=mix(1.85+2.14*g.goal/RUN_LENGTH,1.664,near);
   let bob=.041*sin(t*2.03)+.023*cos(t*2.93);
   let surprise=ct?smooth(2.98,3.31,a)*(1-smooth(3.687,4.61,a)):0;
   let x=mix(g.chefX*.688,-.54,near)-.177*surprise;
+  if(this.burst)x*=1-this.burst.wash;
   let y=mix(g.goal+5.32,3.26,near)+surprise*.563-push*.429;
   let z=scale*(1.163+bob+lift*.049-.137*push)+.41*surprise;
   this.wind=clamp(g.chefVX*.21-.62*push-.42*surprise,-1,1);
@@ -3960,6 +4228,323 @@ Object.assign(Stage.prototype,{
  }
 });
 
+/* 万刃齐发. The caster, ward, flying steel and full-screen wave all sample one
+   round-owned time. No timeouts, hidden input windows or wall-clock damage. */
+function stormFrame(g,reduced){
+ const s=g.storm,t=s.age,live=s.due!=null,dt=live?t-s.due:-3;
+ const finish=g.done||s.index===s.beats-1;
+ const out=finish?1-smooth(.294,STORM_OUT,dt):1;
+ const wash=smooth(.0,.211,t)*out;
+ const push=smooth(-.356,-.105,dt)*(1-smooth(.061,.441,dt));
+ const lift=wash*(1-push);
+ const focus=smooth(.042,.227,t)*(1-smooth(.31,.772,t));
+ const glint=smooth(.147,.232,t)*(1-smooth(.248,.543,t));
+ const zone=live?smooth(-.007,.091,t-s.opens)*(1-smooth(.145,finish?.574:.435,dt)):0;
+ const guard=g.shielded?zone:0;
+ const edge=live?smooth(s.opens,s.opens+.139,t)*(1-smooth(.057,.279,dt)):0;
+ const blades=live?smooth(s.opens-.043,s.opens+.162,t):smooth(.075,.343,t);
+ return {age:t,dt,lift,push,wash,glint,focus,zone,guard,edge,blades,reduced};
+}
+// Final light pass uses the projected position of the real blade tip, and the
+// moving mass centre of the current piece. All lengths are fractions of view height.
+const stormFS=header+lightGL+String.raw`
+in vec2 uv;
+out vec4 color;
+uniform vec4 scene;    // viewport aspect, local time, time since impact, visibility
+uniform vec4 flare;    // tip UV, flare, focus
+uniform vec4 heart;    // tofu UV, projected barrier radius, ward strength
+uniform vec4 wave;     // direction, remaining time band, motion, scale
+uniform vec2 sourceUV;
+const vec3 ember=vec3(1.,.171,.01),gold=vec3(1.,.603,.083),ice=vec3(.09,.91,1.);
+float ridges(vec2 p){
+ vec2 v=vec2(1.,1.73205);
+ vec2 a=mod(p,v)-.5*v,b=mod(p+.5*v,v)-.5*v;
+ vec2 cell=abs(dot(a,a)<dot(b,b)?a:b);
+ return max(dot(cell,vec2(.5,.866025)),cell.x);
+}
+vec3 slash(vec2 p,vec2 dir,float t,float speed,float seed){
+ // Rows of staggered arcs with a hot white core, a thin rim and a long orange afterglow.
+ vec2 xy=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));
+ float d=xy.y+.195*xy.x*xy.x+.013*seed;
+ float band=floor(d*5.6+.5);
+ float phase=h2(vec2(band,seed))*.088;
+ float age=t-phase;
+ float edge=abs(d-band/5.6-age*.166);
+ float width=max(.0015,fwidth(d)*.677);
+ float stroke=1.-smoothstep(.002,.0031+width,edge);
+ float halo=exp(-69.*edge),longGlow=exp(-24.*edge);
+ float front=age*speed+.344-xy.x;
+ float k=smoothstep(-.151,.026,front)*(1.-smoothstep(.071,.341,age));
+ float thin=1.-smoothstep(.0009,.002+width,abs(edge-.019));
+ vec3 c=(vec3(1.,.986,.789)*stroke+ember*(.76*halo+.19*longGlow)+gold*(.53*halo+.49*thin));
+ return c*k;
+}
+void main(){
+ float asp=scene.x,t=scene.y,dt=scene.z,k=scene.w;
+ vec2 aspect=vec2(asp,1.);
+ vec2 d=(uv-.5)*2.;
+ float border=max(abs(d.x),abs(d.y));
+ float edge=smoothstep(.32,1.28,border);
+ vec2 p=(uv-sourceUV)*aspect;
+ float a=atan(p.y,p.x+.00001),r=length(p);
+ float speed=wave.z;
+ float spin=a*29.22+.652*r-.23*t*speed;
+ float ray=floor(spin);
+ float seed=h2(vec2(ray,22.2));
+ float wind=fract(seed*2.73+t*speed*(.628+.33*seed));
+ float rayPower=smoothstep(.28,.49,abs(fract(spin)-.5));
+ float rayStart=mix(.12,.56,seed)+wind*.47;
+ float shade=(.076+.326*edge+.11*flare.w+.048*wave.y)*k;
+ vec3 col=ember*(.125+.135*rayPower+.083*seed)*edge*k;
+ col+=mix(ember,gold,seed)*smoothstep(rayStart,rayStart+.262,r)*rayPower*wind*(1.-wind)*edge*k*.87;
+ float rim=1.-smoothstep(.0,.113,1.-border);
+ col+=ember*(rim*.15+.118*edge*wave.y)*k;
+ vec2 b=(uv-flare.xy)*aspect;
+ float lum=flare.z;
+ if(lum>.0001){
+  float hot=exp(-26.*length(b)),haze=exp(-4.74*length(b));
+  float horiz=exp(-256.*abs(b.y+b.x*.023))/(1.+4.4*abs(b.x));
+  float spike=exp(-324.*abs(b.x-.33*b.y)-9.*abs(b.y));
+  float line=exp(-231.*abs(b.x+b.y*.66)-13.*abs(b.y));
+  float circle=exp(-196.*abs(length(b)-.106));
+  col+=lum*(vec3(1.,.979,.79)*(hot*2.73+spike+line+horiz*1.75)+gold*(.791*haze+circle*.251)+vec3(.314,.254,.14)*speed);
+ }
+ // The attack extends to all four corners of each viewport, independent of aspect.
+ vec2 q=(uv-heart.xy)*aspect;
+ float radius=max(.009,heart.z);
+ vec2 s=q/radius;
+ float outside=1.-heart.w*(1.-smoothstep(.82,1.068,length(s)));
+ if(dt>-.167&&dt<.47){
+  vec2 h=(uv-.5)*aspect;
+  float n=wave.x;
+  vec3 cuts=slash(h,vec2(.822,.569*n),dt,12.69,1.32)+slash(h,vec2(-.735,.678*n),dt-.028,14.16,17.24);
+  float waveR=length(p*vec2(.72,1.))-(dt+.148)*3.51;
+  float ring=exp(-43.*abs(waveR))*(1.-smoothstep(.069,.293,dt));
+  col+=outside*(cuts*(.55+.42*speed)+gold*ring*.6);
+ }
+ if(heart.w>.002&&length(s)<1.41){
+  // Rounded ice shell, Fresnel rim and a foreshortened hexagonal lattice.
+  float R=length(s),z=sqrt(max(0.,1.-R*R)),fres=pow(1.-z,2.0);
+  float inside=1.-smoothstep(.984,1.027,R);
+  vec2 tex=s*3.54/(.72+.7*z)+vec2(.29,t*.182);
+  float hex=smoothstep(.45,.493,ridges(tex));
+  float c=exp(-36.*abs(R-.989)),halo=exp(-9.6*abs(R-1.));
+  float hit=smoothstep(-.07,.01,dt)*(1.-smoothstep(.056,.352,dt));
+  float glossSpot=pow(sat(dot(vec3(s,z),vec3(-.447,-.776,.439))),27.);
+  float alpha=.217*fres+.103*hex*R*R+.053+.146*hit;
+  shade=mix(shade,alpha*inside+.021,inside*heart.w);
+  col+=(ice*(.057+.29*fres+(.071+.353*R*R)*hex+.11*hit)*inside+
+   vec3(.46,.968,1.)*(c+glossSpot*inside*.755)+vec3(.053,.534,1.)*(.483+.63*hit)*halo)*heart.w;
+ }
+ color=vec4(col,sat(shade));
+}
+`;
+Object.assign(Stage.prototype,{
+ burstPose(fist,paw,blade,blink){
+  const {wash,push,age}=this.burst,h=this.hero;
+  const arm=[1.091-1.62*push,-.692-1.11*push,.048-.41*push];
+  const hand=lerp3(fist.pos,h.at(arm),wash);
+  fist=rig(hand,fist.scale);
+  paw=rig(lerp3(paw.pos,h.at([-1.049-.24*wash,-.453,-.42+.39*push]),wash),paw.scale);
+  const a=mix(-1.019,-1.266-2.18*push,wash);
+  const rot=compose(h.rot,rotZ(-.184-.216*push),rotY(a),rotX(.125+.33*push));
+  blade=rig(hand,blade.scale,rot);
+  blink=mix(blink,1.02-.34*push+.014*sin(age*4),wash);
+  return {fist,paw,blade,blink};
+ },
+ stormVolley(from,right){
+  const B=this.burst,s=this.g.storm,v=this.v,gl=this.gl;
+  const {age:t,dt,blades,wash}=B;
+  this.flyers=[];
+  if(t<.091||dt>.124)return;
+  // Rig the cleavers around the chef, then rotate them about their weighted
+  // centres on the way through the near plane. Their trails follow the bevel.
+  const [cx,cy,k]=v.screen(...from);
+  const aspect=v.aspect,hz=(cx-v.x)/v.w,vy=(cy-v.y)/v.h;
+  const span=min(.75,aspect*.438),n=aspect>2.42?6:aspect>1.42?5:4;
+  const z0=v.f*v.h/k,scale=min(1,v.zoom*1.18);
+  const alpha=blades*wash*(1-smooth(-.033,.124,dt));
+  if(alpha<.005)return;
+  this.beginLit();
+  for(let side of [-1,1])for(let i=(side===1&&!right?1:0);i<n;i++){
+   const f=i/(n-1),dir=side*(s.index%2?1:-1);
+   const wait=i*.010+max(0,dir)*.027;
+   const launch=smooth(-.337+wait,.068+wait,dt);
+   const appear=blades*smooth(.083+.027*i,.327+.031*i,t);
+   if(appear<.01)continue;
+   const hover=B.reduced?0:sin(3.62*t+side*i*.76)*.012;
+   // Leave room around the knife in the raised paw at the end of the run.
+   const space=this.g.dash&&side>0?.148*(1-f):0;
+   const px=.5+side*span*(.366+.617*f+space)/aspect;
+   const py=clamp(vy-.215*scale,.163,.46)+.166*f*f*scale+hover;
+   const x=mix(hz,px,appear)+dir*.031*launch;
+   const y=mix(vy,py,appear);
+   const plane=z0*(1+.05*f+.059*side*dir);
+   const alt=side*(.5+.5*cos(s.index*1.73+i*3.3+side));
+   const endX=.5+side*(.33+(.11+.52*f))*min(1,2.64/aspect);
+   const endY=.808+.197*sin(i*1.745+side*3.14+s.index)+.095*alt;
+   const arc=u=>{
+    const dep=plane/(1+(B.reduced?.49:1.125)*u);
+    const a=mix(x,endX,u)-side*.042*sin(u*PI);
+    const b=mix(y,endY,u)-.106*sin(u*PI);
+    return screenAtDepth(v,a,b,dep);
+   };
+   const center=arc(launch),tail=arc(max(0,launch-.221));
+   const size=plane/v.f*scale*(.087-.012*f)*appear;
+   const tilt=(side<0?-PI:0)-side*(1.31-.958*f)+dir*launch*2.836;
+   const spin=.20*side+sin(t*1.82+i)*.073+launch*3.67;
+   const rot=compose(rotX(-Math.asin(v.s)),rotY(tilt),rotX(spin));
+   const handle=vsub(center,vmul(transform(rot,[1.061,0,-.2]),size));
+   const r=rig(handle,size,rot);
+   const brightness=alpha*(1-.281*launch);
+   this.obj('knife',r,1,brightness);
+   this.flyers.push({r,tail,launch,k:brightness});
+  }
+ },
+ stormSparks(from,middle,radius,tip){
+  const gl=this.gl,v=this.v,B=this.burst,g=this.g,s=g.storm,T=this.trace;
+  const {age:t,dt,guard,zone,wash,glint,focus}=B;
+  T.length=0;
+  const right=[1,0,0],up=[0,v.s,v.c],front=[0,-v.c,v.s];
+  const mint=[.416,.987,1],aqua=[.032,.664,1],frost=[.958,1,1];
+  const ember=[1,.135,.007],gold=[1,.628,.064],ivory=[1,.984,.722];
+  const at=(P,x,y,z=0)=>[P[0]+x,P[1]+up[1]*y+front[1]*z,P[2]+up[2]*y+front[2]*z];
+  const quad=(A,C,D,E,a,b=a)=>T.push(...A,...a,...C,...a,...D,...b,...A,...a,...D,...b,...E,...b);
+  const line=(P,Q,r,col,alpha,taper=1,fade=1)=>{
+   if(alpha<.006)return;
+   const b=vmul(unit(cross(vsub(P,Q),vsub(P,v.eye))),r),d=vmul(b,taper);
+   quad(vadd(P,b),vsub(P,b),vsub(Q,d),vadd(Q,d),[...col,alpha],[...col,alpha*fade]);
+  };
+  const star=(P,r,k,col)=>{
+   for(const U of [up,vmul(right,.66)])for(let n of [-1,1])line(P,vadd(P,vmul(U,n*r)),.156*r,col,k,.024,.12);
+  };
+  const beam=(a,b,w,alpha,cold=false)=>{
+   line(a,b,w*7.13,cold?aqua:ember,.235*alpha);
+   line(a,b,w*2.97,cold?mint:gold,.599*alpha);
+   line(a,b,w,cold?frost:ivory,alpha);
+  };
+  const rnd=newRng(289741+s.index*724);
+  for(const {r,launch,k,tail}of this.flyers){
+   let a=r.at([.675,-.055,-.577]),b=r.at([1.85,-.055,-.533]);
+   beam(a,b,r.scale*.019,k);star(b,r.scale*(.12+.136*launch),k,ivory);
+   if(launch>.007){
+    const c=r.at([1.86,-.037,-.02]);
+    quad(b,c,at(tail,.31*r.scale,0),at(tail,-.31*r.scale,0),[1,.351,.013,.83*k],[1,.069,0,.037]);
+    line(b,tail,.036*r.scale,gold,k,.09,.02);
+    line(b,tail,.106*r.scale,ember,k*.42,.03,.03);
+   }
+  }
+  const h=this.blade,base=h.at([.648,-.047,-.569]);
+  beam(base,tip,.02*h.scale,wash);
+  star(tip,h.scale*(.096+.258*glint),wash,ivory);
+  // Crossing wind ribbons travel from the chef, across the whole deck,
+  // and clear the near edge after the exact hit instant.
+  if(dt>-.339&&dt<.23){
+   const k=smooth(-.334,-.181,dt)*(1-smooth(.024,.23,dt));
+   const reach=g.dash?g.goal+3.3:4.04,far=g.w*1.44;
+   for(let j of [-1,1]){
+    const u=clamp(1+dt/.34,0,1.64),z=reach*(1-u)/(1+u*reach*.073)+min(0,-dt*13.);
+    const side=j*(s.index%2?-1:1);
+    const point=x=>[x*far*(.061+.94*min(1,u))+from[0]*(1-min(1,u)),z+.65*x*x,
+     (1-min(u,1))*from[2]+min(u,1)*(.974+side*1.07*x+.57*x*x)];
+    let prev=point(-1);
+    for(let i=1;i<=42;i++){
+     const x=i/21-1,P=point(x),q=sin((x+1)*PI*.5);
+     const off=[-.46*side,1.43,.54*q];
+     quad(prev,P,vadd(P,off),vadd(prev,off),[1,.278,.021,k*.782],[1,.02,0,.01]);
+     beam(prev,P,.027,k);prev=P;
+    }
+   }
+  }
+  // Angular ice motes rise above the real floor, even behind a very small surviving piece.
+  if(zone>.001){
+   const A=[s.x,s.y,.029],ring=(a,z,r=1)=>[s.x+s.rx*r*cos(a),s.y+s.ry*r*sin(a),z];
+   for(let i=0;i<48;i++){
+    let a=i*TAU/48,b=(i+1)*TAU/48;
+    const w=.21+.061*cos(a*6+t*3)+guard*.162;
+    quad(ring(a,.04),ring(b,.04),ring(b,w),ring(a,w),[.04,.74,1,.78*zone],[.034,.54,1,0]);
+    if(i%8===0)star(ring(a+.283*t,.076),.126,.976*zone,frost);
+   }
+   if(!guard&&!s.landed){
+    // Floor arrows always point to the locked ward, even on the opposite camera.
+    const d=vsub(A,[g.p.x,g.p.y,.029]),len=hypot(d[0],d[1]);
+    const f=unit(d),n=[f[1],-f[0],0];
+    const atP=r=>vsub(A,vmul(f,r));
+    for(let i=0;i<3;i++){
+     let r=1.41+.329*i-.11*sin(t*9);
+     if(r>len-.17)continue;
+     for(let edge of [1,0])for(let k of [-1,1]){
+      const w=edge?.214:.116,u=edge?.276:.229,shift=edge?-.045:0;
+      const q=vadd(atP(r+shift+.158),vmul(n,k*u));
+      quad(atP(r+shift),q,vsub(q,vmul(f,w)),atP(r+shift+w),[...(edge?aqua:frost),.94*zone]);
+     }
+    }
+   }
+   for(let i=0;i<35;i++){
+    const life=(t*(.66+rnd()*.791)+rnd())%1;
+    const a=rnd()*TAU+t*.51,A=ring(a,.095+life*(.62+.91*rnd()),.908+.21*rnd());
+    const k=sin(PI*life)*zone;
+    if(i%4===0)star(A,.046+.06*rnd(),k,frost);
+    else line(A,vadd(A,[.017,.018,.087+.136*rnd()]),.017,mint,k,.27,.14);
+   }
+  }
+  // Screen-space silhouette sparks are still projected in world space, so
+  // both seats see the same shattering shield from their respective angles.
+  const burst=dt>=0?1-smooth(.077,.467,dt):0;
+  if(burst>0)for(let i=0;i<(this.reduced?24:72);i++){
+   const a=rnd()*TAU,r=(guard?radius*.77:.138)+dt*(1.78+rnd()*4.41);
+   const dx=cos(a),dy=sin(a),z=rnd()*.73,l=.043+rnd()*.253;
+   const pt=at(middle,r*dx,r*dy-dt*dt*4.98,z);
+   const col=guard?(i%2?frost:aqua):(i%2?gold:ivory);
+   line(pt,at(pt,-l*dx,-l*dy),.017+.021*rnd(),col,burst,.11,.15);
+   if(i%6===0)star(pt,.11*burst,burst,col);
+  }
+  let n=this.reduced?24:77,sc=(v.d+from[1]*v.c-from[2]*v.s)/v.f;
+  for(let i=0;i<n;i++){
+   const a=TAU*rnd(),x=cos(a),y=sin(a);
+   const phase=(rnd()+(t*.75+.41*focus)*(.54+rnd()))%1;
+   const d=.096+phase*min(1.72,.7*v.aspect);
+   const q=at(from,d*sc*x,d*sc*y,sc*.12);
+   const l=sc*(.014+.051*rnd())*(.36+focus);
+   line(q,at(q,-l*x,-l*y),sc*(.00076+.00144*rnd()),i%2?ivory:gold,wash*sin(PI*phase),.05,.1);
+  }
+  if(!T.length)return;
+  this.setupProgram(this.fx);gl.bindVertexArray(this.fxm.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.fxm.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(T),gl.DYNAMIC_DRAW);
+  gl.enable(gl.BLEND);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,T.length/7);
+  gl.depthMask(true);gl.disable(gl.BLEND);
+ },
+ drawStorm(){
+  const g=this.g,v=this.v,p=g.p,s=g.storm,gl=this.gl,B=this.burst;
+  const {age:t,dt,wash,zone,guard,glint,focus}=B;
+  const right=v.right&&!g.dash;
+  const from=right?[0,3.74,1.331]:this.hero.pos;
+  const project=pt=>{
+   let [x,y,k]=v.screen(...pt);
+   return [(x-v.x)/v.w,(y-v.y)/v.h,k/v.h];
+  };
+  const origin=project(from);
+  const tip=this.blade.at([1.821,-.047,-.549]);
+  const bright=project(tip);
+  const radius=max(.939,hypot(p.b.w*.64,p.h*.598)+.151);
+  const middle=[p.x,p.y,p.h*.5];
+  const body=project(middle);
+  this.stormVolley(from,right);
+  this.stormSparks(from,middle,radius,tip);
+  const u=this.tempest;
+  u.use();gl.uniform4f(u.scene,v.aspect,t,dt,wash);
+  const flare=glint*(this.reduced?.11:1)+.248*smooth(-.47,-.35,dt)*(1-smooth(-.34,-.13,dt));
+  gl.uniform4f(u.flare,bright[0],bright[1],flare,focus);
+  gl.uniform2f(u.sourceUV,origin[0],origin[1]);
+  gl.uniform4f(u.heart,body[0],body[1],body[2]*radius,guard);
+  gl.uniform4f(u.wave,s.index%2?1:-1,B.edge*smooth(-.71,-.14,dt),this.reduced?.07:1,v.zoom);
+  gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+ },
+});
+
 /* Local Web Audio mixer. All events use the original embedded Sound recordings. */
 class Foley {
  constructor(options){
@@ -3998,7 +4583,7 @@ class Foley {
   let o=this.options,ctx=this.ctx;
   let on=!o.mute&&!hide;
   let ramp=(param,value,sec)=>{param.cancelScheduledValues(ctx.currentTime);param.setTargetAtTime(value,ctx.currentTime,sec)};
-  ramp(this.musicBus.gain,on&&o.music?(active?.246:.14):0,.075);
+  ramp(this.musicBus.gain,on&&o.music?(active?(this.dim?.058:.246):.14):0,this.dim?.034:.092);
   ramp(this.fxBus.gain,on&&o.effects?.755:0,.031);
   if(this.source)ramp(this.source.playbackRate,active?1:.934,.22);
  }
@@ -4015,9 +4600,30 @@ class Foley {
   source.start(t,begin,span);
  }
  event(type,item,g){
+  if(type==='storm'||type==='survived'||type==='over'||type==='start'||type==='ward'&&item.index===0){
+   this.dim=type==='storm';this.sync();
+  }
   if(!this.bank)return;
   let pan=g?g.p.x/g.w*.39:0;
   switch(type){
+   // Layer the game's own cleaver, air, and ice recordings. Only short
+   // accents share a cue, so pause/resume cannot schedule a future sweep.
+   case 'storm':
+    this.play('ready',.59,.79,0,.20,.27);this.play('air2',.69,.73,0,.24,.34);
+    this.play('clang',.88,.78,.207,.16,.57);this.play('thunk',.56,.57,.215,0,.32);break;
+   case 'ward':
+    this.play('lock',.42,1.01+.094*item.index,0,.58*item.x/g.w,.437);
+    this.play('frost',.52,1.48,0,.61*item.x/g.w,.49);break;
+   case 'surge':
+    this.play('wind',1.26,.845,0,item.index%2?-.42:.42,.619);
+    this.play('spin',.68,1.31,.036,item.index%2?.36:-.36,.55);break;
+   case 'block':
+    this.play('ice',1.08,1.17,0,pan,.737);this.play('clang',.62,1.33,0,-pan,.53);
+    this.play('thunk3',.52,.73,0,pan,.42);break;
+   case 'shred':
+    this.play('slice2',.93,.825,0,-.34,.64);this.play('slice',.85,1.13,.042,.34,.59);
+    this.play('thunk',.86,.65,0,pan,.48);this.play('plop',.545,.87,0,pan,.693);break;
+   case 'survived':this.play('bell',.42,1.126,0,pan,.99);break;
    case 'tap':this.play('thunk2',.23,1.76,0,0,.16);break;
    case 'start':this.play('plop',.49,1.22,0,0,.62);break;
    case 'count':this.play('thunk3',.32,1.43);break;
@@ -4080,6 +4686,9 @@ function makeHUD(v,index){
  let u=Math.min(v.h,v.w/1.32)/100*(opts.big?1.085:1);
  u=max(3,min(u,v.w/109));
  e.style.setProperty('--u',u+'px');
+ e.classList.toggle('slim',v.w/u<119);
+ e.classList.toggle('narrowHUD',v.w<415);
+ e.classList.toggle('pocket',v.w<290);
  let sub=cook?'划线出刀':double?'豆腐':'剩余';
  let rail='';
  if(game.dash&&cook){
@@ -4098,10 +4707,64 @@ function makeHUD(v,index){
   '<div class="go" hidden><div class="count"></div><div class="how"><strong>'+icon(cook?'knife':'tofu')+
   (game.dash?(cook?'右屏 · 发射刀风':double?'左屏 · 冲向寒冰枪':'左右滑动，躲开刀风'):cook?'右屏 · 划线出刀':double?'左屏 · 拖动豆腐':'拖动豆腐，避开刀线')+'</strong><span>'+
   (game.dash?(cook?'左右瞄准，松手后 <mark>'+leadText(game.pace)+'</mark> 击中':double?'左右滑动，抵达时保住 <mark>25%</mark>':'自动前进，保住 <mark>'+(100*game.cutoff)+'%</mark> 冲到寒冰枪前'):cook?'松手后 <mark>'+leadText(game.pace)+'</mark> 落刀，切到不足 25%':double?'躲过 <mark>45 秒</mark>，保住至少 25%':'可向四周滑动，也可用方向键或 WASD')+'</span>'+
-  (cook?'<span class="gestureTip">升级后用 <mark>双指 / 三指</mark> 分别瞄准，抬指齐发</span>':'')+'</div></div>';
+  (cook?'<span class="gestureTip">双指 / 三指齐发 · <mark>大招</mark> 每局一次</span>':
+   '<span class="gestureTip">'+(double?'对方能放一次大招':game.dash?'终点前有三连斩':'每 '+STORM_PERIOD+' 秒一次大招')+'，滑进<mark>蓝色冰阵</mark>挡刀</span>')+'</div></div>';
+ e.insertAdjacentHTML('beforeend',stormHUD(cook));
  $('#hud').append(e);
  let lookup=q=>$(q,e);
- return {e,cook,u,v,level:lookup('.boost'),tier:lookup('.boost strong'),levelTime:lookup('.boost small'),rail:lookup('.rail'),ticks:$$('.rail b',e),markers:$$('.finger,.sight',e),route:lookup('.route b'),dist:lookup('.route em'),dials:$$('.fuse',e),amount:lookup('.meterHead em'),health:lookup('.health'),charge:$$('.charges b',e),timer:lookup('.time strong'),time:lookup('.time'),bark:lookup('.bark'),go:lookup('.go'),count:lookup('.count'),wave:lookup('.mini'),streak:lookup('.streak'),rush:lookup('.rush'),pop:lookup('.pop'),nextTip:0};
+ const stormUI={cast:lookup('.cast'),castText:lookup('.cast b'),intro:lookup('.stormTitle'),bar:lookup('.stormBar'),
+  count:lookup('.stormBeat'),text:lookup('.stormOrder'),time:lookup('.stormSec'),fill:lookup('.stormFill'),mark:lookup('.iceMark')};
+ return {e,cook,u,v,stormUI,level:lookup('.boost'),tier:lookup('.boost strong'),levelTime:lookup('.boost small'),rail:lookup('.rail'),ticks:$$('.rail b',e),markers:$$('.finger,.sight',e),route:lookup('.route b'),dist:lookup('.route em'),dials:$$('.fuse',e),amount:lookup('.meterHead em'),health:lookup('.health'),charge:$$('.charges b',e),timer:lookup('.time strong'),time:lookup('.time'),bark:lookup('.bark'),go:lookup('.go'),count:lookup('.count'),wave:lookup('.mini'),streak:lookup('.streak'),rush:lookup('.rush'),pop:lookup('.pop'),nextTip:0};
+}
+function stormHUD(cook){
+ const cast=cook?'<button type="button" data-act="storm" class="cast" aria-keyshortcuts="K" title="万刃齐发 · 每局一次（K）" aria-label="大招，万刃齐发，每局一次">'+icon('storm')+'<b>大招</b><small>×1</small></button>':'';
+ return cast+'<div class="stormTitle" hidden><div><span>主厨大招</span></div><strong data-text="万刃齐发">万刃齐发</strong>'+
+  '<p>'+icon('ward')+(cook?'全屏连斩 · 共两次':game.dash?'左右滑进蓝色冰阵':'滑进蓝色冰阵挡刀')+'</p></div>'+
+  '<div class="stormBar" hidden><span class="stormBeat"></span><strong class="stormOrder"></strong><b class="stormSec"></b><div><i class="stormFill"></i></div></div>'+
+  '<div class="iceMark" aria-hidden="true" hidden>'+icon('ward')+'</div>';
+}
+function showStorm(a,g,live){
+ const {cast,castText,intro,bar,count,text,time,fill,mark}=a.stormUI;
+ const s=g.storm,visible=!!s&&(live||phase==='finish'),casting=g.queuedStorm||linkGame?.waitingCast();
+ if(cast){
+  const used=!!g.storms;
+  show(cast,!s&&phase!=='finish'&&phase!=='result');
+  cast.disabled=!live||!g.canStorm||!!casting;
+  cast.classList.toggle('spent',used);
+  cast.classList.toggle('armed',!!casting);
+  setText(castText,used?'已用':casting?'待发':'大招');
+  setText(cast.lastElementChild,used?'×0':casting?'…':'×1');
+  cast.setAttribute('aria-label',used?'本局大招已用':casting?'等待已预警的刀落下':'释放大招万刃齐发，每局一次');
+ }
+ a.e.classList.toggle('inStorm',!!s);
+ const imminent=!g.duel&&!g.done&&!s&&g.stormAt-g.clock<=3.999;
+ a.wave.classList.toggle('threat',imminent);
+ if(imminent)setText(a.wave,'大招将至 · '+Math.ceil(g.stormAt-g.clock)+' 秒');
+ if(!s&&g.lastStorm&&g.clock-g.lastStorm.at<1.15&&!g.done&&!g.lanes.length){
+  setText(a.wave,g.dash&&!g.duel?'冲向寒冰枪':a.cook?'大招已用':'躲过大招');
+ }
+ const introOn=visible&&s.due==null,playing=visible&&!introOn;
+ show(intro,introOn);show(bar,playing);show(mark,playing&&!s.landed&&!g.shielded);
+ if(!visible)return;
+ if(introOn){
+  const k=smooth(.08,.247,s.age),tail=smooth(.742,STORM_INTRO,s.age);
+  intro.style.opacity=k*(1-tail);
+  intro.style.setProperty('--flourish',opts.motion?(1+.26*(1-k)-.062*tail):1);
+  return;
+ }
+ const left=max(0,s.due-s.age),safe=g.shielded;
+ bar.classList.toggle('guarded',safe);bar.classList.toggle('landed',s.landed);
+ setText(count,(s.index+1)+' / '+s.beats);
+ setText(text,s.landed?(safe?'冰盾挡住了':g.fellToStorm?'豆腐碎了':'被切中了'):
+  safe?(a.cook?'豆腐已入阵':'留在冰阵里'):(a.cook?'万刃齐发':'滑进蓝色冰阵'));
+ setText(time,s.landed?(safe?'✓':'−'+max(1,Math.round(s.loss*100))+'%'):(Math.ceil(left*10-1e-6)/10).toFixed(1)+'s');
+ fill.style.transform='scaleX('+(s.landed?1:clamp(left/s.lead))+')';
+ if(!mark.hidden){
+  const v=a.v,[x,y,k]=v.screen(s.x,s.y,.05);
+  mark.style.left=(x-v.x)+'px';
+  const above=y-v.y-k*s.ry*v.s*.61-a.u*(2.1+(opts.motion?.48*sin(s.age*8):0));
+  mark.style.top='max(var(--markSpace, 0px), '+above+'px)';
+ }
 }
 function setupHUD(){
  const menu=phase==='menu'||phase==='boot',hud=$('#hud'),split=$('#divider');
@@ -4219,7 +4882,7 @@ function refreshHUD(){
    a.route.style.width=(100*g.progress).toFixed(2)+'%';
    setText(a.dist,Math.floor(g.progress*100+.0001)+'%');
   }
-  if(a.cook)drawAims(a,g,isLive);
+  if(a.cook)drawAims(a,g,isLive&&!g.storm);
   drawCounters(a,g);
   show(a.go,isCount);show(a.bark,isLive&&a.nextTip>g.clock&&!(g.dash&&(g.lanes.length||a.cook&&g.aim)&&!a.bark.classList.contains('bad')));
   if(isCount){
@@ -4276,7 +4939,9 @@ function refreshHUD(){
    show(a.streak,true);setText(a.streak,'豆腐 '+remainingPercent(g)+'%');
   }
   setText(a.timer,dd||g.dash?timeText(Math.ceil(g.left)):timeText(g.clock));
-  a.time.classList.toggle('urgent',(g.dash||dd)&&g.left<=10);
+  a.time.classList.toggle('urgent',(g.dash||dd)&&g.left<=10&&!g.storm);
+  const clockIcon=g.storm?'ice':'clock';
+  if(a.time.firstElementChild.dataset.icon!==clockIcon)a.time.firstElementChild.outerHTML=icon(clockIcon);
   let r=g.lastResult;
   let pop=r&&r.age<.819&&!g.done&&(r.hit||r.near||(!dd&&g.clean>0&&g.clean%5===0));
   show(a.pop,!!pop);
@@ -4290,19 +4955,22 @@ function refreshHUD(){
    a.pop.style.transform='translate(-50%,-50%) scale('+(1+.184*exp(-7.3*r.age))+')';
   }
   a.rush.style.opacity=opts.motion?g.flash*3.9:0;
+  showStorm(a,g,isLive);
  }
 }
 function helpPanel(){
- if(phase==='menu'?opts.dash:game.dash)return '<h2>寒冰冲刺</h2>'+
- '<section class="helpblock"><h3>'+icon('tofu')+'豆腐怎么躲</h3><p>豆腐自动向前。按住<b>左右滑动</b>，松手即停，或用 A、D 和方向键。先躲红线，再躲错时追来的第二波。倒计时归零时切开，继续控制较大的一块。</p></section>'+
- '<section class="helpblock"><h3>'+icon('knife')+'厨师怎么打</h3><p>右屏左右瞄准，斜划转向。第 10、20 秒解锁<b>双指、三指</b>。每指瞄准一刀，抬一指齐发。也可单指长按。每刀一格，预警 <em>'+leadText(phase==='menu'?opts.pace:game.pace)+'</em> 命中。</p></section>'+
- '<section><h3>'+icon('ice')+'怎么赢</h3><p>坚持 30 秒冲到寒冰枪前。单人舒缓、标准、疾速分别需保留 8.5%、20%、25%。双人保住 25% 就赢。</p></section>'+
- btn('close','play','明白了','teal single');
- return '<h2>怎么玩</h2>'+
- '<section class="helpblock"><h3>'+icon('tofu')+'豆腐怎么躲</h3><p>在自己这一侧按住滑动，松手即停。轻点空处可以定点移动。电脑用 <b>WASD</b> 或方向键。刀线旁的数字是落刀倒计时。切中时豆腐沿线分开，你控制较大的一块。</p></section>'+
- '<section class="helpblock"><h3>'+icon('knife')+'厨师怎么切</h3><p>右屏轻点竖切，划线斜切。第 15、30 秒解锁<b>双指、三指</b>。每指划一刀，抬一指齐发。也可单指长按。每刀一格，预警 <em>'+leadText(phase==='menu'?opts.pace:game.pace)+'</em> 落刀。</p></section>'+
- '<section><h3>怎么赢</h3><p>单人尽量坚持，剩余低于 8.5% 结束。双人限时 45 秒，低于 25% 厨师赢，否则豆腐赢。两个人可同时触控，也可用键盘和鼠标对战。</p></section>'+
- btn('close','play','明白了','teal single');
+ const dash=phase==='menu'?opts.dash:game.dash,pace=phase==='menu'?opts.pace:game.pace;
+ const section=(ico,h,p)=>'<section class="helpblock"><h3>'+icon(ico)+h+'</h3><p>'+p+'</p></section>';
+ const dodge=dash?'自动前进，左右滑动，松手即停。也可按 A、D。先躲红线，再躲错时追击。':'向任意方向滑动，松手即停。也可轻点空处或用方向键。刀线旁的数字是落刀倒计时。';
+ const chef=dash?'左右瞄准，斜划转向。第 10、20 秒':'轻点竖切，划线斜切。第 15、30 秒';
+ const timing=dash?'单人冲到 96% 必遇三连斩。':'单人每 20 秒一次，第三次起变三连斩。';
+ const win=dash?'单人冲刺 30 秒，按节奏保住 '+(100*(RUN_CUTOFF[pace]))+'%。双人保住 25% 冲线。':'单人剩余低于 8.5% 结束。双人保住 25% 撑过 45 秒。';
+ return '<h2>'+(dash?'寒冰冲刺':'砧板生存')+'</h2>'+
+  section('tofu','豆腐怎么躲',dodge+'切中后继续控制较大的一块。')+
+  section('storm','万刃齐发',timing+'每一斩前滑进<b>蓝色冰阵</b>，留到落刀。没挡住只剩当前的四分之一。大招期间停表。')+
+  section('knife','双人厨师',chef+'解锁<b>双指、三指</b>，抬指齐发。单指也可长按。每刀一格，预警 <em>'+leadText(pace)+'</em>。点右屏<b>大招</b>或按 K 放两连斩，每局一次。')+
+  '<section><h3>怎么赢</h3><p>'+win+'低于门槛则厨师赢。</p></section>'+
+  btn('close','play','明白了','teal single');
 }
 function settingsPanel(){
  let inside=phase!=='menu',guest=linkGame&&mode==='right';
@@ -4310,12 +4978,12 @@ function settingsPanel(){
  (guest?'<p>'+paceText(game.pace)+' · '+leadText(game.pace)+'</p>':option('pace',['舒缓 <small>1.12 秒</small>','标准 <small>0.90 秒</small>','疾速 <small>0.72 秒</small>'],opts.pace))+
  '<div class="row"><span>画面</span>'+option('quality',['自适应','流畅','高清'],opts.quality)+'</div>'+
  (linkGame?'':'<div class="row"><span>双屏中缝</span>'+option('seam',['细','标准','宽'],opts.seam)+'</div>')+
- '<div class="line"></div><div class="toggles">'+toggle('music','配乐',opts.music&&!opts.mute)+toggle('effects','音效',opts.effects&&!opts.mute)+toggle('motion','屏幕震动',opts.motion)+'</div>'+
+ '<div class="line"></div><div class="toggles">'+toggle('music','配乐',opts.music&&!opts.mute)+toggle('effects','音效',opts.effects&&!opts.mute)+toggle('motion','震动闪光',opts.motion)+'</div>'+
  '<div class="toggles">'+toggle('big','大字',opts.big)+toggle('switchGrip','加快拖动',opts.switchGrip)+toggle('counters','落刀计时',opts.counters)+'</div>'+
  '<p class="footer" id="renderSize"></p></section>'+btn('close',null,'完成','teal single');
 }
 function pausePanel(){
- return '<h2>已暂停</h2><div class="tally"><strong>'+timeText(game.duel||game.dash?Math.ceil(game.left):game.clock)+'</strong><p>'+(game.dash?'寒冰冲刺 · 已前进 '+Math.floor(game.progress*100)+'%':game.duel?'对战剩余时间':'已生存 · 第 '+max(1,game.wave)+' 波')+'</p></div>'+
+ return '<h2>已暂停</h2><div class="tally"><strong>'+timeText(game.duel||game.dash?Math.ceil(game.left):game.clock)+'</strong><p>'+(game.storm?'万刃齐发 · 第 '+(game.storm.index+1)+' 斩 · 滑进蓝色冰阵':game.dash?'寒冰冲刺 · 已前进 '+Math.floor(game.progress*100)+'%':game.duel?'对战剩余时间':'已生存 · 第 '+max(1,game.wave)+' 波')+'</p></div>'+
  btn('continue','play','继续游戏')+
  '<div class="smallButtons"><button data-act="help">'+icon('help')+'玩法</button><button data-act="settings">'+icon('settings')+'设置</button><button data-act="full">'+icon('full')+'全屏</button></div><div class="row">'+btn('return','home','主菜单','light')+btn('again','retry','重新开始','teal')+'</div>';
 }
@@ -4324,17 +4992,20 @@ function summarize(a,b,c){
 }
 function resultsPanel(){
  let g=game,dd=g.duel,win=g.winner==='tofu',remain=remainingPercent(g);
+ const blockNote=g.blocks+' / '+(g.blocks+g.stormHits);
+ const fail=g.fellToStorm?'万刃齐发没挡住，剩余 '+remain+'%':'';
+ const failedRace=fail||'豆腐剩余不足 '+(100*g.cutoff)+'%，距离终点还有 '+Math.ceil(g.left)+' 秒';
  if(g.dash){
   return '<div class="badge frozen">'+icon('ice')+'寒冰冲刺 · '+(dd?'双人对战':'单人闯关')+'</div>'+
    '<h2 class="rank '+(win?'green':'fire')+'">'+(win?'冻豆腐反击成功！':dd?'厨师拦截成功！':'豆腐碎了！')+'</h2>'+
-   '<div class="tally"><p>'+(win?(newRecord?'刷新通关纪录！':'')+'剩下的 '+remain+'% 冻豆腐弹飞了菜刀':('豆腐剩余不足 '+(100*g.cutoff)+'%')+'，距离终点还有 '+Math.ceil(g.left)+' 秒')+'</p></div>'+
-   summarize(['冲刺进度',Math.floor(g.progress*100)+'%'],dd?['发射刀风',g.cuts+' 道']:['成功闪避',g.dodges+' 次'],dd?['命中',g.hits+' 次']:['最长连闪',g.cleanBest+' 波'])+
+   '<div class="tally"><p>'+(win?(newRecord?'刷新通关纪录！':'')+'剩下的 '+remain+'% 冻豆腐弹飞了菜刀':failedRace)+'</p></div>'+
+   summarize(['冲刺进度',Math.floor(g.progress*100)+'%'],dd?['发射刀风',g.cuts+' 道']:['成功闪避',g.dodges+' 次'],g.storms?['冰盾格挡',blockNote]:dd?['命中',g.hits+' 次']:['最长连闪',g.cleanBest+' 波'])+
    btn('again','retry',dd?'再战一局':'再来一局')+
    '<div class="row">'+btn('return','home','主菜单','light')+(win?btn('replay','play','重播反击','teal'):linkGame?'':btn(dd?'solo':'duel',dd?'play':'duo',dd?'单人闯关':'双人对战','teal'))+'</div>';
  }
  return (dd?'<div class="badge">'+icon('duo')+'双人对战 · '+paceText(g.pace)+'</div>':'<div class="badge">'+icon('trophy')+(newRecord?'刷新最佳纪录':'最佳 '+ftime(record.best[g.pace]))+'</div>')+
- (dd?'<h2 class="rank '+(win?'green':'fire')+'">'+(win?'豆腐逃出生天！':'厨师大获全胜！')+'</h2><div class="tally"><p>剩下 '+remain+'% 的豆腐，'+(win?'守住了砧板。':'没能守住四分之一。')+'</p></div>':'<h2>豆腐碎了！</h2><div class="tally"><p>生存时间</p><strong>'+ftime(g.clock)+'</strong></div>')+
- (dd?summarize(['用时',g.clock.toFixed(1)+' 秒'],['出刀',g.cuts],['命中',g.hits]):summarize(['遇到刀阵',g.wave+' 波'],['成功闪避',g.dodges+' 次'],['最长连闪',g.cleanBest+' 波']))+
+ (dd?'<h2 class="rank '+(win?'green':'fire')+'">'+(win?'豆腐逃出生天！':'厨师大获全胜！')+'</h2><div class="tally"><p>'+(fail||'剩下 '+remain+'% 的豆腐，'+(win?'守住了砧板。':'没能守住四分之一。'))+'</p></div>':'<h2>豆腐碎了！</h2><div class="tally"><p>'+(g.fellToStorm?'止步于第 '+g.storms+' 次万刃齐发':'生存时间')+'</p><strong>'+ftime(g.clock)+'</strong></div>')+
+ (dd?summarize(['用时',g.clock.toFixed(1)+' 秒'],['出刀',g.cuts],g.storms?['冰盾格挡',blockNote]:['命中',g.hits]):summarize(g.storms?['撑过大招',g.cleared+' 次']:['遇到刀阵',g.wave+' 波'],['成功闪避',g.dodges+' 次'],['最长连闪',g.cleanBest+' 波']))+
  btn('again','retry',dd?'再战一局':'再来一局')+
  '<div class="row">'+btn('return','home','主菜单','light')+(linkGame?'':btn(dd?'solo':'duel',dd?'play':'duo',dd?'单人求生':'双人对战','teal'))+'</div>';
 }
@@ -4351,6 +5022,7 @@ function paintPanel(){
  if(!linkGame&&game?.duel&&innerWidth/innerHeight>2.35&&(panel==='result'||panel==='pause')){
   el.className='paired';el.innerHTML=sheet+sheet;
  }
+ if(panel==='help')$('.sheet',el).classList.add('guide');
  if(panel==='settings')setText($('#renderSize'),'窗口 '+vw+' × '+vh+'　·　渲染 '+canvas.width+' × '+canvas.height);
  if(panel==='pause')updateTools();
 }
@@ -4469,6 +5141,11 @@ async function start(newMode,shared=null){
 }
 function event(type,item){
  const g=game;
+ if(type==='reserve'||type==='storm'){
+  resetChef();
+  for(const a of areas){a.limited=null;a.nextTip=0}
+  if(g.duel)helped=true;
+ }
  audioMix.event(type,item,g);
  if(type==='over'){
   resetHands();phase='finish';endingAt=performance.now();
@@ -4508,6 +5185,12 @@ function toggleFull(){
 function action(a,el){
  if(phase==='boot'||!a)return;
  audioMix.open();
+ if(a==='storm'){
+  if(panel||phase!=='play'||!game.canStorm||mode==='left')return;
+  if(linkGame){if(mode==='right'&&linkGame.storm())resetChef()}
+  else if(mode==='duel')game.castStorm();
+  return;
+ }
  if(a!=='mute')audioMix.event('tap');
  if(linkGame?.command(a,el))return;
  switch(a){
@@ -4550,6 +5233,16 @@ function faceAt(v,x,y){
  const m=v.world(x,y,p.h*.57);
  return (contains(p.P,m[0]-p.x,m[1]-p.y,-.12)||contains(p.P,q[0]-p.x,q[1]-p.y,-.12)||contains(p.P,r[0]-p.x,r[1]-p.y,-.12));
 }
+function wardAt(v,x,y){
+ const s=game.storm;
+ if(!s||s.due==null||s.landed)return false;
+ const [a,b]=v.world(x,y,.029);
+ if(((a-s.x)/s.rx)**2+((b-s.y)/s.ry)**2<1.15)return true;
+ const mark=areas.find(a=>a.v===v)?.stormUI.mark;
+ if(!mark||mark.hidden)return false;
+ const r=mark.getBoundingClientRect();
+ return x>r.left-6&&x<r.right+6&&y>r.top-6&&y<r.bottom+9;
+}
 function chefStrokes(){
  return Array.from(aiming.values(),({a,b})=>[a,!game.dash&&!clipLine(fromStroke(a,b),game.w)?a:b]);
 }
@@ -4560,7 +5253,7 @@ function handStart(e){
  let i=views.findIndex(v=>x>=v.x&&x<v.x+v.w&&y>=v.y&&y<v.y+v.h);if(i<0)return;
  let v=views[i],id=e.pointerId;
  if(v.right){
-  if(aiming.has(id)||aiming.size>=3)return;
+  if(aiming.has(id)||aiming.size>=3||game.storm||game.queuedStorm||linkGame?.waitingCast())return;
   const a=aimPoint(v,x,y);
   if(!aiming.size)game.aimSince=game.clock;
   aiming.set(id,{v,a,b:a,i});
@@ -4568,7 +5261,7 @@ function handStart(e){
  }else{
   if(moving)return;
   tapPath=null;game.release();lastMove=game.clock;
-  moving={id,v,x,y,px:x,py:y,travel:0,movedAt:game.clock,t:performance.now(),actor:faceAt(v,x,y),type:e.pointerType};
+  moving={id,v,x,y,px:x,py:y,travel:0,movedAt:game.inputTime,t:performance.now(),actor:faceAt(v,x,y),type:e.pointerType};
  }
  try{touch.setPointerCapture(id)}catch{}
 }
@@ -4588,7 +5281,7 @@ function handMove(e){
   // offset on perspective boards, wide screens and after successful cuts.
   const p=game.p,z=p.h*.57;
   if(!dx&&!dy)return;
-  a.lastSample=game.tickCount;
+  a.lastSample=game.inputTime;
   let [bx,by]=game.target||[p.x,p.y];
   if(dx*(bx-p.x)<0)bx=p.x;
   if(dy*(by-p.y)>0)by=p.y;
@@ -4602,7 +5295,7 @@ function handMove(e){
     game.drag(tx,ty,true)
   }
 
-  a.movedAt=game.clock;
+  a.movedAt=game.inputTime;
   lastMove=game.clock;e.preventDefault();
  }
 }
@@ -4632,14 +5325,17 @@ function handEnd(e,cancel=false){
  }else if(id===moving?.id){
   let a=moving;
   if(!cancel&&(e.clientX!==a.px||e.clientY!==a.py))handMove(e);
-  if(!cancel&&a.travel<max(3,a.v.scale*.003)&&performance.now()-a.t<245&&!a.actor){
+  const shortTap=!cancel&&a.travel<max(3,a.v.scale*.003)&&performance.now()-a.t<245;
+  if(shortTap&&wardAt(a.v,e.clientX,e.clientY)){
+   game.drag(game.storm.x,game.storm.y);tapPath=game.target;
+  }else if(shortTap&&!a.actor){
    let [x,y]=game.dash?[aimPoint(a.v,e.clientX,e.clientY)[0],0]:a.v.world(e.clientX,e.clientY);
    if(Math.abs(x)<game.w+.45&&Math.abs(y)<HALF_DEPTH+.45){game.drag(x,y);tapPath=game.target}
    else game.release();
   }else{
    // Preserve an actual flick completed between two simulation ticks, with
    // no queued motion after release. Cancelled touches never move a player.
-   if(!cancel&&phase==='play'&&!panel&&a.lastSample===game.tickCount&&a.travel>=3&&game.target){
+   if(!cancel&&phase==='play'&&!panel&&(!game.storm||game.storm.due!=null)&&a.lastSample===game.inputTime&&a.travel>=3&&game.target){
      const p=game.p,dx=game.target[0]-p.x,dy=game.target[1]-p.y;
      const amount=min(1,.22/max(.001,hypot(dx,dy)));
      [p.x,p.y]=game.clampTo(p.x+dx*amount,p.y+dy*amount);
@@ -4666,6 +5362,7 @@ function keyDown(e){
   return;
  }
  if(e.repeat)return;
+ if(k==='KeyK'&&game.duel&&mode!=='left'&&phase==='play'&&!panel){e.preventDefault();action('storm');return}
  if(k==='KeyF'||k==='KeyM'){action(k==='KeyF'?'full':'mute');return}
  if(k==='Escape'||k==='KeyP'||(k==='Space'&&!(document.activeElement instanceof HTMLButtonElement))){
   e.preventDefault();
@@ -4706,6 +5403,7 @@ function updateFrame(dt){
 }
 function renderFrame(){
  let v=game.counter?cameras(vw,vh,mode,false,seamSize(),[0,0],game):views;
+ if(game.storm&&game.storm.age<STORM_INTRO&&opts.motion)v=cameras(vw,vh,mode,game.w>6,seamSize(),[0,0],game,game.storm.age);
  if(!panel&&phase!=='menu'&&opts.motion&&game.shock>.02){
   let amount=game.shock*game.shock*.096;
   v=cameras(vw,vh,mode,game.w>6,seamSize(),[sin(anim*123)*amount*vh/vw,cos(anim*162)*amount],game);
@@ -4766,6 +5464,12 @@ async function boot(){
  touch.addEventListener('pointerup',e=>handEnd(e));touch.addEventListener('pointercancel',e=>handEnd(e,true));
  touch.addEventListener('lostpointercapture',e=>{if(aiming.has(e.pointerId)||e.pointerId===moving?.id)handEnd(e,true)});
  window.addEventListener('pointerdown',()=>audioMix.open(),{capture:true,passive:true});
+ // Non-primary fingers do not reliably generate a click while the other
+ // player holds a drag. The one-shot reservation also rejects a later click.
+ $('#hud').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button[data-act="storm"]');
+  if(b&&!b.disabled&&e.pointerType!=='mouse'&&e.button===0){e.preventDefault();action('storm',b)}
+ });
  document.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
  document.addEventListener('click',e=>{
@@ -4793,14 +5497,14 @@ const classicKitchen=false;
 // time step so aiming remains private to the chef until the trigger comes up.
 function kitchen(ch){
  const right=ch.seat===1,post=ch.send;
- let live=false,busy=false,awake=true,epoch=0,seq=0,ack=0,muted=right,saved=opts.mute;
+ let live=false,busy=false,awake=true,epoch=0,seq=0,ack=0,muted=right,saved=opts.mute,sentCast=false;
  if(right){opts.mute=true;audioMix.sync();updateTools()}
  const okPoint=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=14);
  const okCut=cuts=>Array.isArray(cuts)&&cuts.length>0&&cuts.length<=3&&cuts.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(okPoint));
  const cut=(cuts,count)=>classicKitchen?game.swing(...cuts[0]):game.strike(cuts,count);
  const send=(k,...args)=>post([epoch,k,...args]);
  async function loadRound(set){
-   busy=true;live=false;seq=ack=0;
+   busy=true;live=false;sentCast=false;seq=ack=0;
    const round=right?epoch:++epoch;
    await start(right?'right':'left',set);
    if(epoch!==round||!ch.active||!linkGame)return;
@@ -4833,6 +5537,10 @@ function kitchen(ch){
      }
      if(k==='awake'){awake=a===true;if(!awake)host('pause')}
      if(k==='ack'&&Number.isInteger(a)&&a<=seq)ack=Math.max(a,ack);
+     if(k==='storm'){
+       if(live&&phase==='play'&&!panel&&game.castStorm())send('storm');
+       else send('noStorm')
+     }
      if(k==='cut'&&okCut(a)&&[1,2,3].includes(b)){
        if(live&&phase==='play'&&!panel&&cut(a,b))send('cut',a,b);
        else send('denied')
@@ -4845,6 +5553,8 @@ function kitchen(ch){
      if(k==='pause')suspend();
      if(k==='continue')unpause();
      if(k==='replay'&&!classicKitchen)watchAgain();
+     if(k==='storm'){sentCast=false;game.castStorm();needsPaint=true}
+     if(k==='noStorm'){sentCast=false;needsPaint=true}
      if(k==='denied'){audioMix.event('deny');if(areas[0])ping(areas[0],'收刀中','bad',.52)}
      if(k==='cut'&&okCut(a)&&[1,2,3].includes(b)){cut(a,b);if(areas[0])areas[0].nextTip=0}
      if(!classicKitchen&&k==='place'&&okPoint(a)&&phase==='play'&&!panel){
@@ -4869,8 +5579,13 @@ function kitchen(ch){
      return true
    },
    visibility(hidden){if(right)send('awake',!hidden);else if(hidden)host('pause')},
+   waitingCast:()=>sentCast,
+   storm(){
+     if(!right||!live||sentCast||!game.canStorm)return false;
+     sentCast=send('storm');return sentCast
+   },
    attack(a,b=1){
-     if(!live||!game.canStrike)return false;
+     if(!live||sentCast||!game.canStrike)return false;
      return classicKitchen?send('cut',[[a,b]],1):send('cut',a,b)
    },
    place:(x,y)=>send('place',[x,y]),
@@ -4885,6 +5600,10 @@ function chefPad(c){
  if(!v||!game.duel)return;
  const dx=c.x||(+c.held(15)-c.held(14)),dy=c.y||(+c.held(13)-c.held(12));
  if(s.instance!==game){s.instance=game;s.x=.5;s.y=.53;s.down=false}
+ if(c.hit(5)&&phase==='play')action('storm');
+ if(game.storm||game.queuedStorm||linkGame?.waitingCast()){
+   s.down=false;s.cancel=true;CarArcade.hideAim(c.slot);return
+ }
  if(c.hit(3)){s.x=.5;s.y=.53}
  const speed=(c.held(6)?.42:1.28)*c.dt;
  s.x=clamp(s.x+dx*speed,.04,.96);s.y=clamp(s.y+dy*speed*v.w/v.h,.12,.9);
@@ -4902,9 +5621,21 @@ function chefPad(c){
 CarArcade.use({
  room:classicKitchen?'classic':'tofu',ready:()=>phase!=='boot',
  home:()=>phase==='menu'&&!panel&&!linkGame,paused:()=>panel==='pause'||panel==='result',
- place:(a,w,h)=>[a>2.5?31:49,6.9,h<430],unlock:()=>audioMix.open(),
+ place:(a,w,h)=>{
+   // The portrait menu uses its entire first row for the credit and tools.
+   if(!panel&&a<=1.1){
+     const top=Math.max($('#tools').getBoundingClientRect().bottom,$('.ls-menu-credit')?.getBoundingClientRect().bottom||0);
+     return [50,100*(top+6+Math.min(23,Math.max(16,h*.0224)))/h,true]
+   }
+   if(panel)return [50,6.9,h<430];
+   const left=a<1.6?$('.ls-menu-credit')?.getBoundingClientRect().right||0:$('.heroMenu').getBoundingClientRect().right;
+   const right=a>=2.8?w*.6:$('#tools').getBoundingClientRect().left;
+   const x=Math.min(.59*w,(left+right)*.5);
+   const small=h<430||right-left<Math.max(196,.31*h);
+   return [a>=2.8?52:100*x/w,h<480?5.2:6.9,small]
+ },unlock:()=>audioMix.open(),
  guide:()=>({title:classicKitchen?'刀下留豆':'豆腐大战理想同学',
-    rows:[['左摇杆 / 方向键','P1 移动豆腐 · P2 瞄准'],[0,'确认 / 按住拖动，松开出刀'],[7,'按住瞄准，松开出刀'],[6,'按住精细瞄准'],[1,'取消出刀 / 返回'],[3,'菜单开双人对战 / 准星回中'],[9,'暂停 / 继续']],
+    rows:[['左摇杆 / 方向键','P1 移动豆腐 · P2 瞄准'],[0,'确认 / 按住拖动，松开出刀'],[7,'按住瞄准，松开出刀'],[6,'按住精细瞄准'],[5,'厨师大招 · 每局一次'],[1,'取消出刀 / 返回'],[3,'菜单开双人对战 / 准星回中'],[9,'暂停 / 继续']],
     note:'同屏时第二只手柄控制厨师。双屏时右屏第一只手柄就是厨师。'+(classicKitchen?'':' 左屏选好玩法，再配对。')}),
  join(ch){linkGame=kitchen(ch);return linkGame.begin()},
  leave(){linkGame?.end();linkGame=null;show($('#boot'),false);goHome()},
