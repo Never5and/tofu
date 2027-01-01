@@ -2,6 +2,144 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>
+/* Shared by the shelf and the standalone builds. Keep the original device
+   pixel ratio for CSS/input. Only the games' render targets use .density(). */
+(function(key){
+ 'use strict';
+ if(window.N5Display)return;
+ const q=new URLSearchParams(location.search),name='never5and-performance.v1';
+ const isHall=key==='shelf',dual=window!==parent&&q.get('hall')==='2';
+ const valid=x=>['auto','8155','full'].includes(x);
+ let pref='auto',parentLink=null;
+ try{if(dual&&parent.location.origin===location.origin)parentLink=parent.Never5andLounge}catch{}
+ try{const v=localStorage.getItem(name);if(valid(v))pref=v}catch{}
+ if(valid(q.get('perf')))pref=q.get('perf');
+ let fixed=!!parentLink,reason='',identified=false;
+ const info=[navigator.userAgent,navigator.platform,navigator.userAgentData?.platform].filter(Boolean).join(' ');
+ const android=/Android|Li[ _-]?Auto|Li[ _-]?Xiang|\bIVI\b|Automotive|理想|Qualcomm|Adreno|QCOM/i.test(info);
+ const chip=s=>/(?:^|[^a-z0-9.])(?:SA|SM|QCOM|Snapdragon|Qualcomm)?[ _/-]?8155P?(?![a-z0-9.])/i.test(s);
+ const car=s=>/\bLi[ _-]?(?:Auto|Xiang)|理想|\bL9\b|Automotive|HeadUnit|\bIVI\b|carbrowser|车机|LiOS|LiCar/i.test(s);
+ let gpu='';
+ function renderer(){
+  if(!android||dual||chip(info)||pref!=='auto')return '';
+  let ctx;
+  try{
+   const c=document.createElement('canvas');c.width=c.height=2;
+   ctx=c.getContext('webgl',{alpha:false,antialias:false,depth:false});
+   const ext=ctx&&ctx.getExtension('WEBGL_debug_renderer_info');
+   return ext?String(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL)):'';
+  }catch{return ''}
+  finally{try{ctx?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}}
+ }
+ function detect(s){
+  if(chip(s)){identified=true;reason='8155'}
+  // Adreno 640 also appears on phones. Require an in-car hint for this fallback.
+  else if(!identified&&car(s)&&/Adreno(?:\s*\(TM\))?[\s_-]*640\b/i.test(s)&&!/\b(?:SA)?8295P?\b/i.test(s)){
+   identified=true;reason='车机 GPU';
+  }
+ }
+ gpu=renderer();detect(info+' '+gpu);
+ let slow=false,scale=1;
+ const economical=()=>pref==='8155'||pref==='auto'&&(identified||slow);
+ function refresh(){
+  const low=economical();
+  document.documentElement.dataset.rendering=low?'eco':'standard';
+  if(low)document.documentElement.dataset.profile=pref==='8155'?'8155':reason||'adaptive';
+  else delete document.documentElement.dataset.profile;
+  window.dispatchEvent(new CustomEvent('n5profile',{detail:{low}}));
+ }
+ function update(){
+  const old=economical();
+  if(!fixed)detect(info+' '+gpu+' '+(model||''));
+  refresh();
+  if(old!==economical()&&!isHall)window.dispatchEvent(new Event('resize'));
+ }
+ let model='';
+ if(!fixed&&pref==='auto'&&navigator.userAgentData?.getHighEntropyValues){
+  navigator.userAgentData.getHighEntropyValues(['model']).then(o=>{model=o.model;update()}).catch(()=>{});
+ }
+ function pair(auto=false){
+  if(parentLink){parentLink.settings?.(window);return true}
+  if(location.protocol==='file:')return false;
+  const origin=/^https?:$/.test(location.protocol)&&(
+    location.hostname==='never5and.github.io'||location.protocol==='http:'||
+    location.hostname==='localhost'||location.hostname==='127.0.0.1')?location.origin:'https://never5and.github.io';
+  const url=new URL('/ten-views-play/games/',origin);
+  url.searchParams.set('dual','1');
+  url.searchParams.set('game',key==='duet'||key==='steady'?'music':key);
+  if(valid(q.get('perf')))url.searchParams.set('perf',pref);
+  if(auto===true)location.replace(url.href);else location.assign(url.href);
+  return true;
+ }
+ function adapt(){
+  if(pref!=='auto'||economical())return;
+  slow=true;reason='adaptive';refresh();
+  if(!isHall)window.dispatchEvent(new Event('resize'));
+ }
+ let count=0,last=0,sum=0,misses=0,windows=0;
+ function sample(now){
+  const dt=now-last;last=now;
+  if(document.hidden||dt>250||dt<5||pref==='full')return;
+  count++;sum+=dt;if(dt>42)misses++;
+  if(sum<2200||count<16)return;
+  const struggling=sum/count>42&&misses/count>.35;
+  if(struggling)windows++;else windows=0;
+  if(!economical()&&windows>=2&&pref==='auto'){
+   adapt();windows=0;
+  }else if(economical()&&windows>=2&&scale>.76){
+   scale=Math.max(.76,scale-.12);windows=0;
+   window.dispatchEvent(new Event('resize'));
+  }
+  count=0;misses=0;sum=0;
+ }
+ const device=window.N5Display={
+   key,pair,sample,adapt,get embedded(){return !!parentLink},
+   pad:yes=>parentLink?.pad?.(window,yes),
+   fullscreen:()=>parentLink?.fullscreen?.(window),
+   get low(){return economical()},get scale(){return scale},get pref(){return pref},
+   get reason(){return pref==='8155'?'手动':pref==='full'?'':reason},
+   get fps(){return economical()?30:60},
+   density(ratio=window.devicePixelRatio||1,canvas=false){
+    if(!economical())return ratio;
+    const limit=canvas?1152000:835000;
+    return Math.min(ratio,1,Math.sqrt(limit/Math.max(1,innerWidth*innerHeight)))*scale;
+   },
+   set(value){
+    if(fixed||!valid(value))return;
+    pref=value;slow=false;scale=1;windows=0;count=0;sum=0;misses=0;
+    if(pref==='auto'&&!gpu)gpu=renderer();
+    try{localStorage.setItem(name,pref)}catch{}
+    update();
+   }
+ };
+ refresh();
+ if(isHall)return;
+ if(!parentLink&&(q.get('pair')==='1'||q.get('dual')==='1'||location.hash==='#dual'||
+   (key==='duet'||key==='steady')&&q.get('mode')==='pair'&&q.get('join')!=='clock')&&pair(true))return;
+ if(parentLink&&parentLink.init?.(window,key,device))return;
+ // Cap drawing only. Animation timestamps, physics and audio are in real time.
+ if(['duet','steady','music'].includes(key))return;
+ const frame=requestAnimationFrame.bind(window),pending=new Map();
+ let slot=0,scheduled=false,at=-Infinity;
+ function next(now){
+   if(!pending.size){scheduled=false;return}
+   const step=economical()?1000/30:0;
+   if(now-at+.75<step){frame(next);return}
+   at=step&&now-at<step*1.65?at+step:now;
+   scheduled=false;sample(now);
+   for(const [i,fn] of Array.from(pending)){
+     if(!pending.delete(i))continue;
+     try{fn(now)}catch(err){setTimeout(()=>{throw err},0)}
+   }
+ }
+ if(parentLink||android||economical()||navigator.maxTouchPoints>0){
+  window.requestAnimationFrame=fn=>{const i=++slot;pending.set(i,fn);if(!scheduled){scheduled=true;frame(next)}return i};
+  window.cancelAnimationFrame=i=>pending.delete(i);
+ }
+})('tofu');
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#301a0d">
 <title>豆腐大战理想同学</title>
@@ -982,6 +1120,8 @@ function terminate(msg='已断开',bad=false){
  }
 }
 function open(kind,keep=false){
+ if(kind==='pair'&&window.N5Display?.pair())return;
+ if(kind==='pair'&&socket?.lobby){socket.menu();return}
  if(!root||!ready())return;
  if(kind==='pair'&&(!room()||!playing&&!app.home()))return;
  if(!modal){
@@ -1053,6 +1193,12 @@ function renderDock(){
  if(key===renderKey)return;renderKey=key;
  el('credit').hidden=!extraMark||!atHome||!!modal;
  dock.hidden=!!modal||!visible||app.noDock;
+ if(window.N5Display?.embedded){
+   if(extraMark&&app.mark&&atHome)app.mark(el('credit'),innerWidth,innerHeight);
+   window.N5Display.pad(!dock.hidden&&!!app.guide);
+   dock.hidden=true;
+   return;
+ }
  if(dock.hidden)return;
  const pair=!!room()&&(atHome||playing);
  el('dual').hidden=!pair;dock.classList.toggle('solo',!pair);
@@ -1185,6 +1331,8 @@ const cab=window.CarArcade={
  get names(){return PAD_NAMES[currentStyle()]},
  get label(){return primary?.label||''},
  get version(){return 1},
+ get menuReady(){return ready()&&(!app.home||app.home())},
+ unlock(){app?.unlock?.()},
  pads(){return modal||blocked||losingFocus||document.hidden?[]:activePads},
  openPair:()=>open('pair'),openHelp:()=>open('help'),disconnect:()=>terminate(),
  nav:navDOM,nearest,pointer,aim:aimCursor,hideAim:slot=>aimCursor(slot,null),toast,
@@ -1526,7 +1674,7 @@ function tickJelly(p,dx,dy,dt){
  p.crumple=max(0,p.crumple-dt);p.age+=dt;
 }
 class Round {
- constructor({mode='solo',pace=1,wide=false,seed=(Math.random()*2**30)|0}={},handler=()=>{}){
+ constructor({mode='solo',pace=1,wide=false,seed=((window.N5Display?.roll?.()??Math.random())*2**30)|0}={},handler=()=>{}){
   this.mode=mode;this.duel=mode==='duel';this.pace=pace;this.seed=seed;this.rng=newRng(seed);
   this.clock=0;this.tickCount=0;this.done=false;this.endAge=0;this.winner='';this.p=initialBody();
   this.lanes=[];this.traces=[];this.pieces=[];this.bits=[];this.wakes=[];
@@ -3749,7 +3897,7 @@ function makeTex(gl,picture){
 }
 class Stage{
  constructor(canvas,attributes={}){
-  const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:false,stencil:false,powerPreference:'high-performance',...attributes})||canvas.getContext('webgl2',{alpha:false,stencil:false,antialias:false});
+  const gl=this.gl=canvas.getContext('webgl2',{antialias:!window.N5Display.low,alpha:false,stencil:false,powerPreference:'high-performance',...attributes})||canvas.getContext('webgl2',{alpha:false,stencil:false,antialias:false});
   if(!gl)throw Error('WEBGL');
   this.canvas=canvas;this.pl=shader(gl,bgVS,bgFS);this.lit=shader(gl,litVS,litFS);this.hair=shader(gl,furVS,furFS);this.fx=shader(gl,fxVS,fxFS);
   this.noise=makeTex(gl);this.plates={};this.quality=1;this.fluff=strands(gl,85000);
@@ -5853,7 +6001,7 @@ const saveKey='tofu-battle.3';
 let record={best:[0,0,0],duel:[0,0],ice:[0,0,0],sprint:[0,0]};
 let opts={...defaults};
 try{
- let d=JSON.parse(localStorage.getItem(saveKey)||'{}');
+ let d=JSON.parse((window.N5Display?.store||localStorage).getItem(saveKey)||'{}');
  if(d.settings)for(let [k,v]of Object.entries(defaults)){
   if(typeof d.settings[k]===typeof v)opts[k]=typeof v==='number'?clamp(d.settings[k]|0,0,2):d.settings[k];
  }
@@ -5861,7 +6009,7 @@ try{
  if(d.duel?.length===2)record.duel=d.duel.map(x=>max(0,x|0));
  for(const k of ['ice','sprint'])if(d[k]?.length===record[k].length)record[k]=d[k].map(x=>max(0,x|0));
 }catch{}
-const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify({...record,settings:linkGame?linkGame.preferences():opts}))}catch{}};
+const save=()=>{try{(window.N5Display?.store||localStorage).setItem(saveKey,JSON.stringify({...record,settings:linkGame?linkGame.preferences():opts}))}catch{}};
 const canvas=$('#stage'),touch=$('#touch'),audioMix=new Foley(opts);
 let linkGame=null,stage,phase='boot',panel='',game=new Round(),views=[],areas=[],vw=0,vh=0;
 let anim=0,prev=0,hold=0,countdown=0,lastTick=0,mode='solo',newRecord=false,pausedDT=0,firstLoad=true;
@@ -5882,12 +6030,12 @@ const groupOf=()=>phase==='menu'||phase==='boot'?'menu':mode;
 const seamSize=()=>mode==='duel'?[max(3,vh*.005),vh*.026,vh*.062][opts.seam]:0;
 function fit(){
  if(!stage)return;
- const ratio=clamp(window.devicePixelRatio||1,.75,3.5);
- let budget=opts.quality===2?11000000:opts.quality===1?1250000:3200000;
+ const ratio=clamp(window.N5Display.density(undefined,false)||1,.75,3.5);
+ let budget=window.N5Display.low?815000:opts.quality===2?11000000:opts.quality===1?1250000:3200000;
  let d=min(ratio,Math.sqrt(budget/(vw*vh)));
  if(opts.quality===0)d*=autoScale;
  d=max(.27,d);
- stage.performanceScale=opts.quality===0?autoScale:1;stage.resize(vw,vh,d,[1,0,2][opts.quality]);needsPaint=true;
+ stage.performanceScale=opts.quality===0?autoScale:1;stage.resize(vw,vh,d,window.N5Display.low?0:[1,0,2][opts.quality]);needsPaint=true;
 }
 function resize(){
  let oldW=vw,oldH=vh;
@@ -6483,7 +6631,7 @@ CarArcade.use({
  },unlock:()=>audioMix.open(),
  guide:()=>({title:classicKitchen?'刀下留豆':'豆腐大战理想同学',
     rows:[['左摇杆 / 方向键','P1 移动豆腐 · P2 瞄准'],[0,'确认 / 按住拖动，松开出刀'],[7,'按住瞄准，松开出刀'],[6,'按住精细瞄准'],[5,'厨师大招 · 每局一次'],[1,'取消出刀 / 返回'],[3,'菜单开双人对战 / 准星回中'],[9,'暂停 / 继续']],
-    note:'同屏时第二只手柄控制厨师。双屏时右屏第一只手柄就是厨师。'+(classicKitchen?'':' 左屏选好玩法，再配对。')}),
+    note:'配对后仍可选择单人。双人对战时第二只手柄控制厨师。'}),
  join(ch){linkGame=kitchen(ch);return linkGame.begin()},
  leave(){linkGame?.end();linkGame=null;show($('#boot'),false);goHome()},
  onOpen(){if(linkGame&&!panel)pause()},
